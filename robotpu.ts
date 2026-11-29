@@ -2748,15 +2748,15 @@ namespace robotPuPro {
          */
         public sit(): number {
             // 1. Execute transition to neutral state (Index 0)
-            // states: [0]
-            // syncList: all servos [0, 1, 2, 3, 4, 5]
-            // syncSpeed: 2.0 (moderate speed)
-            // asyncList: [] (none)
+            // states: [15]
+            // syncList: legs + feet [0, 1, 2, 3] — head excluded, free for tracking
+            // syncSpeed: 5.0 (fast, to avoid falling)
+            // asyncList: arms [6, 7, 8, 9]
             // asyncSpeed: 0.5
             return this.pcb.move(
                 this.pr,
                 SIT_STATE,
-                SYNC_BODY_JOINTS,
+                SYNC_LEG_JOINTS,   // legs only — head stays free for tracking
                 5.0,  // have to do it fast to avoid falling
                 ASYNC_ARM_JOINTS,
                 0.5
