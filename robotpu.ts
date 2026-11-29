@@ -591,6 +591,91 @@ namespace robotPuPro {
         return rx.getNumber(format, 0);
     }
 
+    // --- progress watchdog ------------------------------------------------
+    // Reboots the micro:bit when a registered loop stops beating — a parked
+    // fiber cannot call for help, but its silence can. Guards the freeze mode
+    // the hardware WDT misses: scheduler alive, functional fibers parked on a
+    // never-returning I2C call / lock / writeLine. The watcher itself never
+    // touches serial or I2C so it cannot be parked by the same wedge.
+    export const WD_CH_MAIN = 0;
+    export const WD_CH_CAP = 1;
+    export const WD_CH_GAIT = 2;
+    const WD_CHANNELS = 4;
+    const WD_STALL_MS = 4000;
+    let wdBeat: number[] = [];
+    let wdOn: boolean[] = [];
+    let wdWatcherStarted = false;
+
+    /**
+     * Report a critical loop alive; call once per loop iteration. The first
+     * call arms the channel — armed channels that stop beating reboot.
+     * Internal API (e.g. pxt-robotpu-cap): must be called inside a loop
+     * beating faster than every 4 s; a single call arms the channel, then
+     * its silence resets the board.
+     * @param channel WD_CH_* slot for this loop
+     */
+    //% blockId=robotpu_watchdog_heartbeat block="watchdog heartbeat %channel"
+    //% subcategory="Setup"
+    //% group="Advanced"
+    //% weight=48
+    export function watchdogHeartbeat(channel: number): void {
+        if (channel < 0 || channel >= WD_CHANNELS) return;
+        if (wdBeat.length == 0) {
+            for (let i = 0; i < WD_CHANNELS; i++) {
+                wdBeat.push(0);
+                wdOn.push(false);
+            }
+        }
+        wdBeat[channel] = input.runningTime();
+        wdOn[channel] = true;
+    }
+
+    /**
+     * Release a watchdog channel — for loops that legitimately shut down
+     * (e.g. stopCogniCap), so their silence doesn't trigger a reset.
+     * Internal API; users never need this.
+     * @param channel WD_CH_* slot to disarm
+     */
+    //% blockId=robotpu_watchdog_release block="watchdog release %channel"
+    //% subcategory="Setup"
+    //% group="Advanced"
+    //% weight=48
+    export function watchdogRelease(channel: number): void {
+        if (channel >= 0 && channel < wdOn.length) wdOn[channel] = false;
+    }
+
+    /**
+     * Start the progress watchdog. Runs automatically when the robot
+     * initializes; ~5 s after an armed channel stops beating, the chip
+     * resets. Internal API; guarded against double-start.
+     */
+    //% blockId=robotpu_progress_watchdog block="start progress watchdog"
+    //% subcategory="Setup"
+    //% group="Advanced"
+    //% weight=48
+    export function startProgressWatchdog(): void {
+        if (wdWatcherStarted) return;
+        wdWatcherStarted = true;
+        control.inBackground(function () {
+            while (true) {
+                basic.pause(500);
+                const now = input.runningTime();
+                for (let i = 0; i < wdOn.length; i++) {
+                    if (wdOn[i] && now - wdBeat[i] > WD_STALL_MS) {
+                        // Spawn the reset fiber before anything else; this path
+                        // never prints — a parked writeLine must not kill recovery.
+                        control.inBackground(function () {
+                            basic.pause(120);
+                            control.reset();
+                        });
+                        basic.pause(200);
+                        control.reset();
+                    }
+                }
+            }
+        });
+    }
+
     export class PCB {
         public i2cAddress: number;
         private lastBlinkTS: number;
@@ -1820,6 +1905,7 @@ namespace robotPuPro {
          * calibration, and rest before background behavior begins.
          */
         public start() {
+            startProgressWatchdog();    // arms the freeze watchdog watcher fiber
             this.readConfig()
             this.stand();
             this.calibrate();
@@ -2340,6 +2426,9 @@ namespace robotPuPro {
          * Ported from set_states() in Python.
          */
         public updateStates(): void {
+            // Gait-loop heartbeat: first call auto-arms the channel, so any
+            // fiber driving updateStates gets freeze coverage for free.
+            watchdogHeartbeat(WD_CH_GAIT);
             // 1. Fall detection using Accelerometer
             if (input.isGesture(Gesture.FreeFall)) {
                 this.gst = FETAL_GST; // Enter fall state

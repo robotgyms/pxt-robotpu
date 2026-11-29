@@ -94,5 +94,8 @@
   "robotPuPro.exploreSpeedGain|block": "explore speed gain",
   "robotPuPro.setExploreTurnGain|block": "set explore turn gain to %gain",
   "robotPuPro.exploreTurnGain|block": "explore turn gain",
-  "robotPuPro.setSerialDebug|block": "serial debug messages %enabled"
+  "robotPuPro.setSerialDebug|block": "serial debug messages %enabled",
+  "robotPuPro.watchdogHeartbeat|block": "watchdog heartbeat %channel",
+  "robotPuPro.watchdogRelease|block": "watchdog release %channel",
+  "robotPuPro.startProgressWatchdog|block": "start progress watchdog"
 }

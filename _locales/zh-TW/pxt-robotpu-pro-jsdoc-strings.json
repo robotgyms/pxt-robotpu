@@ -187,5 +187,10 @@
   "robotPuPro.setExploreTurnGain|param|gain": "平滑增益，從 0.05（遲鈍）到 1.0（即時），eg: 0.25",
   "robotPuPro.exploreTurnGain": "獲取當前探索方向平滑增益。",
   "robotPuPro.setSerialDebug": "開啟或關閉診斷串列埠輸出。預設關閉；僅在除錯時列印訊息。",
-  "robotPuPro.setSerialDebug|param|enabled": "為 true 時透過串列埠列印診斷訊息，eg: false"
+  "robotPuPro.setSerialDebug|param|enabled": "為 true 時透過串列埠列印診斷訊息，eg: false",
+  "robotPuPro.watchdogHeartbeat": "報告關鍵迴圈仍然存活；每次迴圈迭代呼叫一次。首次呼叫會啟用該通道——已啟用但停止心跳的通道會觸發重啟。必須在快於每 4 秒一次的迴圈中呼叫；只呼叫一次會啟用通道，隨後靜默將導致主板復位。",
+  "robotPuPro.watchdogHeartbeat|param|channel": "此迴圈對應的 WD_CH_* 槽位",
+  "robotPuPro.watchdogRelease": "釋放看門狗通道——用於正常關閉的迴圈（如 stopCogniCap），避免其靜默觸發復位。",
+  "robotPuPro.watchdogRelease|param|channel": "要停用的 WD_CH_* 槽位",
+  "robotPuPro.startProgressWatchdog": "啟動進度看門狗。機器人初始化時自動執行；已啟用通道停止心跳約 5 秒後，晶片復位。"
 }

@@ -185,5 +185,10 @@
   "robotPuPro.setExploreTurnGain|param|gain": "smoothing gain from 0.05 (sluggish) to 1.0 (instant), eg: 0.25",
   "robotPuPro.exploreTurnGain": "Get the current explore direction smoothing gain.",
   "robotPuPro.setSerialDebug": "Turn diagnostic serial output on or off. Off by default; messages print only while debugging.",
-  "robotPuPro.setSerialDebug|param|enabled": "true to print diagnostic messages over serial, eg: false"
+  "robotPuPro.setSerialDebug|param|enabled": "true to print diagnostic messages over serial, eg: false",
+  "robotPuPro.watchdogHeartbeat": "Report a critical loop alive; call once per loop iteration. The first call arms the channel — armed channels that stop beating reboot. Must be called inside a loop beating faster than every 4 s; a single call arms the channel, then its silence resets the board.",
+  "robotPuPro.watchdogHeartbeat|param|channel": "WD_CH_* slot for this loop",
+  "robotPuPro.watchdogRelease": "Release a watchdog channel — for loops that legitimately shut down (e.g. stopCogniCap), so their silence doesn't trigger a reset.",
+  "robotPuPro.watchdogRelease|param|channel": "WD_CH_* slot to disarm",
+  "robotPuPro.startProgressWatchdog": "Start the progress watchdog. Runs automatically when the robot initializes; ~5 s after an armed channel stops beating, the chip resets."
 }

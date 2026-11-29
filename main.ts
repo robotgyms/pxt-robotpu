@@ -40,10 +40,11 @@ namespace robotPuPro {
         if (!robot) {
             const sn = "pu-" + control.deviceSerialNumber();
             robot = new RobotPu(sn, "peu");
-            robot.start();
+            robot.start();  // also starts the progress watchdog watcher
             control.inBackground(function () {
                 // add background task to update states and execute behavior logic
                 while (true) {
+                    // updateStates() beats WD_CH_GAIT internally on each pass
                     robot.updateStates();   // Checks sensors and falls
                     robot.stateMachine();   // Executes current behavior logic
                     // 18ms pause + ~2ms stateMachine runtime ≈ 20ms cycle,

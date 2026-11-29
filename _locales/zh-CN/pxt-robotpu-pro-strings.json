@@ -99,5 +99,8 @@
   "robotPuPro.exploreSpeedGain|block": "探索速度增益",
   "robotPuPro.setExploreTurnGain|block": "设置探索转向增益为 %gain",
   "robotPuPro.exploreTurnGain|block": "探索转向增益",
-  "robotPuPro.setSerialDebug|block": "串口调试信息 %enabled"
+  "robotPuPro.setSerialDebug|block": "串口调试信息 %enabled",
+  "robotPuPro.watchdogHeartbeat|block": "看门狗心跳 %channel",
+  "robotPuPro.watchdogRelease|block": "释放看门狗 %channel",
+  "robotPuPro.startProgressWatchdog|block": "启动进度看门狗"
 }
