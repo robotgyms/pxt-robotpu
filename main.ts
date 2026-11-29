@@ -188,6 +188,20 @@ namespace robotPuPro {
         ensureRobot().toggleServoTrim();
     }
 
+    /**
+     * Turn diagnostic serial output on or off.
+     * Off by default; messages print only while debugging.
+     * @param enabled true to print diagnostic messages over serial, eg: false
+     */
+    //% blockId=robotpu_serial_debug block="serial debug messages %enabled"
+    //% subcategory="Setup"
+    //% group="Advanced"
+    //% enabled.defl=true
+    //% weight=48
+    export function setSerialDebug(enabled: boolean): void {
+        serialDebugEnabled = enabled;
+    }
+
     /** Save the current servo trim values to flash storage. Saved trims are restored automatically on next boot. */
     //% blockId=robotpu_save_trim_calibration block="save servo trims"
     //% subcategory="Setup"

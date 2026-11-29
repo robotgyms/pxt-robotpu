@@ -93,5 +93,6 @@
   "robotPuPro.setExploreSpeedGain|block": "set explore speed gain to %gain",
   "robotPuPro.exploreSpeedGain|block": "explore speed gain",
   "robotPuPro.setExploreTurnGain|block": "set explore turn gain to %gain",
-  "robotPuPro.exploreTurnGain|block": "explore turn gain"
+  "robotPuPro.exploreTurnGain|block": "explore turn gain",
+  "robotPuPro.setSerialDebug|block": "serial debug messages %enabled"
 }

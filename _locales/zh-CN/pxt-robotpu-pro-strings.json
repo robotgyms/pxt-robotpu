@@ -98,5 +98,6 @@
   "robotPuPro.setExploreSpeedGain|block": "设置探索速度增益为 %gain",
   "robotPuPro.exploreSpeedGain|block": "探索速度增益",
   "robotPuPro.setExploreTurnGain|block": "设置探索转向增益为 %gain",
-  "robotPuPro.exploreTurnGain|block": "探索转向增益"
+  "robotPuPro.exploreTurnGain|block": "探索转向增益",
+  "robotPuPro.setSerialDebug|block": "串口调试信息 %enabled"
 }

@@ -98,5 +98,6 @@
   "robotPuPro.setExploreSpeedGain|block": "設置探索速度增益為 %gain",
   "robotPuPro.exploreSpeedGain|block": "探索速度增益",
   "robotPuPro.setExploreTurnGain|block": "設置探索轉向增益為 %gain",
-  "robotPuPro.exploreTurnGain|block": "探索轉向增益"
+  "robotPuPro.exploreTurnGain|block": "探索轉向增益",
+  "robotPuPro.setSerialDebug|block": "串列埠除錯訊息 %enabled"
 }

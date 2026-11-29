@@ -183,5 +183,7 @@
   "robotPuPro.exploreSpeedGain": "Get the current explore speed smoothing gain.",
   "robotPuPro.setExploreTurnGain": "Set how quickly exploration steering reacts to the sonar point cloud — higher is snappier, lower is smoother.",
   "robotPuPro.setExploreTurnGain|param|gain": "smoothing gain from 0.05 (sluggish) to 1.0 (instant), eg: 0.25",
-  "robotPuPro.exploreTurnGain": "Get the current explore direction smoothing gain."
+  "robotPuPro.exploreTurnGain": "Get the current explore direction smoothing gain.",
+  "robotPuPro.setSerialDebug": "Turn diagnostic serial output on or off. Off by default; messages print only while debugging.",
+  "robotPuPro.setSerialDebug|param|enabled": "true to print diagnostic messages over serial, eg: false"
 }

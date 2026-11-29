@@ -185,5 +185,7 @@
   "robotPuPro.exploreSpeedGain": "獲取當前探索速度平滑增益。",
   "robotPuPro.setExploreTurnGain": "設置探索轉向對聲納點雲反應的快慢——數值越大越靈敏，越小越平滑。",
   "robotPuPro.setExploreTurnGain|param|gain": "平滑增益，從 0.05（遲鈍）到 1.0（即時），eg: 0.25",
-  "robotPuPro.exploreTurnGain": "獲取當前探索方向平滑增益。"
+  "robotPuPro.exploreTurnGain": "獲取當前探索方向平滑增益。",
+  "robotPuPro.setSerialDebug": "開啟或關閉診斷串列埠輸出。預設關閉；僅在除錯時列印訊息。",
+  "robotPuPro.setSerialDebug|param|enabled": "為 true 時透過串列埠列印診斷訊息，eg: false"
 }

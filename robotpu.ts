@@ -507,6 +507,20 @@ namespace robotPuPro {
     // helper that locks must not be called from code already holding it.
     let i2cBusy = false;
 
+    // ------------------------------------------------------------------
+    // Serial diagnostics gate
+    //
+    // serial.writeLine parks its fiber forever once the USB TX buffer
+    // fills and no host is draining — on an untethered robot that is a
+    // freeze, and in a watchdog/recovery path it kills the recovery too.
+    // All extension prints go through debugLog, off unless enabled.
+    // Flipped by the setSerialDebug block in main.ts.
+    export let serialDebugEnabled = false;
+
+    function debugLog(msg: string): void {
+        if (serialDebugEnabled) serial.writeLine(msg);
+    }
+
     function i2cLock(): void {
         let waited = 0;
         while (i2cBusy) {
@@ -515,10 +529,12 @@ namespace robotPuPro {
             // the lock degrades to garbled bytes instead of freezing every
             // fiber that touches the bus.
             if (++waited > 500) {
-                serial.writeLine("robotpu: i2c lock stuck, forcing release");
                 break;
             }
         }
+        // Print only after leaving the wait: a fiber parked inside the
+        // loop looks like a live lock holder to everyone else.
+        if (waited > 500) debugLog("robotpu: i2c lock stuck, forcing release");
         i2cBusy = true;
     }
 
@@ -539,11 +555,13 @@ namespace robotPuPro {
         if (tx) pins.i2cWriteBuffer(addr, tx, repeated);
         if (rxLen > 0) {
             rx = pins.i2cReadBuffer(addr, rxLen);
-            if (rx.length != rxLen) {
-                serial.writeLine("i2cr fail " + addr + ":" + rx.length);
-            }
         }
         i2cUnlock();
+        // Report after releasing the lock: a parked writeLine here would
+        // leave i2cBusy held by a dead fiber.
+        if (rxLen > 0 && rx.length != rxLen) {
+            debugLog("i2cr fail " + addr + ":" + rx.length);
+        }
         return rx;
     }
 
@@ -2739,7 +2757,7 @@ namespace robotPuPro {
                 this.pr,
                 SIT_STATE,
                 SYNC_BODY_JOINTS,
-                2.0,
+                5.0,  // have to do it fast to avoid falling
                 ASYNC_ARM_JOINTS,
                 0.5
             );
@@ -3178,7 +3196,7 @@ namespace robotPuPro {
             this.pcb.servoTrim[this.trimIndex] += delta;
             this.showTrimIndex();
             this.trim();
-            serial.writeLine("trims: " + this.pcb.servoTrim.join(","))
+            debugLog("trims: " + this.pcb.servoTrim.join(","))
         }
 
         public beginTrimCalibration(): void {
