@@ -190,5 +190,6 @@
   "robotPuPro.watchdogHeartbeat|param|channel": "WD_CH_* slot for this loop",
   "robotPuPro.watchdogRelease": "Release a watchdog channel — for loops that legitimately shut down (e.g. stopCogniCap), so their silence doesn't trigger a reset.",
   "robotPuPro.watchdogRelease|param|channel": "WD_CH_* slot to disarm",
-  "robotPuPro.startProgressWatchdog": "Start the progress watchdog. Runs automatically when the robot initializes; ~5 s after an armed channel stops beating, the chip resets."
+  "robotPuPro.startProgressWatchdog": "Start the progress watchdog. Runs automatically when the robot initializes; ~5 s after an armed channel stops beating, the chip resets.",
+  "robotPuPro.gamepadConnected": "Returns true while gamepad commands keep arriving; goes false after ~2 s of radio silence."
 }

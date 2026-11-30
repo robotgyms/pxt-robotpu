@@ -192,5 +192,6 @@
   "robotPuPro.watchdogHeartbeat|param|channel": "此循环对应的 WD_CH_* 槽位",
   "robotPuPro.watchdogRelease": "释放看门狗通道——用于正常关闭的循环（如 stopCogniCap），避免其静默触发复位。",
   "robotPuPro.watchdogRelease|param|channel": "要停用的 WD_CH_* 槽位",
-  "robotPuPro.startProgressWatchdog": "启动进度看门狗。机器人初始化时自动运行；已启用通道停止心跳约 5 秒后，芯片复位。"
+  "robotPuPro.startProgressWatchdog": "启动进度看门狗。机器人初始化时自动运行；已启用通道停止心跳约 5 秒后，芯片复位。",
+  "robotPuPro.gamepadConnected": "手柄命令持续到达时返回 true；无线静默约 2 秒后变为 false。"
 }

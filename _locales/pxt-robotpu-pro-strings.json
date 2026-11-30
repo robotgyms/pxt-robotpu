@@ -97,5 +97,6 @@
   "robotPuPro.setSerialDebug|block": "serial debug messages %enabled",
   "robotPuPro.watchdogHeartbeat|block": "watchdog heartbeat %channel",
   "robotPuPro.watchdogRelease|block": "watchdog release %channel",
-  "robotPuPro.startProgressWatchdog|block": "start progress watchdog"
+  "robotPuPro.startProgressWatchdog|block": "start progress watchdog",
+  "robotPuPro.gamepadConnected|block": "gamepad connected"
 }

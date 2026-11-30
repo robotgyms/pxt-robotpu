@@ -102,5 +102,6 @@
   "robotPuPro.setSerialDebug|block": "串口调试信息 %enabled",
   "robotPuPro.watchdogHeartbeat|block": "看门狗心跳 %channel",
   "robotPuPro.watchdogRelease|block": "释放看门狗 %channel",
-  "robotPuPro.startProgressWatchdog|block": "启动进度看门狗"
+  "robotPuPro.startProgressWatchdog|block": "启动进度看门狗",
+  "robotPuPro.gamepadConnected|block": "手柄已连接"
 }

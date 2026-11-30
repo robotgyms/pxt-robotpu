@@ -1145,4 +1145,13 @@ namespace robotPuPro {
         ensureRobot().runKeyValueCommand(key, value);
     }
 
+    /** Returns true while gamepad commands keep arriving; goes false after ~2 s of radio silence. */
+    //% blockId=robotpu_gamepad_connected block="gamepad connected"
+    //% subcategory="Remote Control"
+    //% group="Remote Control"
+    //% weight=9 blockGap=8
+    export function gamepadConnected(): boolean {
+        return ensureRobot().gamepadConnected;
+    }
+
 }

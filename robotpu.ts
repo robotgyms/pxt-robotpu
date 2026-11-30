@@ -1813,6 +1813,8 @@ namespace robotPuPro {
         // (radio / I2C / Bluetooth / gamepad) is actively controlling the robot.
         // Programmatic start() actions keep this false so they run to completion.
         public actionWatchdog: boolean = false;
+        /** True while external control commands keep arriving; cleared by the dead-man watchdog timeout (~2 s of silence). */
+        public gamepadConnected: boolean = false;
 
         constructor(sn: string, name: string = "peu") {
             // Initialize Core Components inside constructor
@@ -2245,6 +2247,7 @@ namespace robotPuPro {
          */
         public watchDogOn(): void {
             this.actionWatchdog = true;
+            this.gamepadConnected = true;
             this.lastCmdTS = control.millis();
         }
 
@@ -2443,6 +2446,7 @@ namespace robotPuPro {
                 // 2-second timeout to return to idle
                 if (control.millis() - this.lastCmdTS > this.beaconTimeout) {
                     this.stopAction();
+                    this.gamepadConnected = false; 
                 }
             }
 
