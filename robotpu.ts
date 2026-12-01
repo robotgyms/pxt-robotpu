@@ -175,6 +175,7 @@ namespace robotPuPro {
     export class MusicLib {
         loudThreshold: number;
         loud: number;
+        avgLoud: number;
         bufferSize: number;
         buf: number[];
         lastIndex: number;
@@ -188,6 +189,7 @@ namespace robotPuPro {
         constructor() {
             this.loudThreshold = 15; // loudness threshold for beats
             this.loud = 0;
+            this.avgLoud = 0;
             this.bufferSize = 43; // 42 measurements bucket and 1 data collection bucket
             this.buf = [];
             for (let i = 0; i < this.bufferSize; i++) {
@@ -243,6 +245,7 @@ namespace robotPuPro {
                     sumLoud += val;
                 }
                 let avgLoudness = sumLoud / this.bufferSize;
+                this.avgLoud = avgLoudness*100;
                 let length = this.bufferSize - 3;
 
                 for (let j = 0; j < length; j++) {
@@ -1674,10 +1677,48 @@ namespace robotPuPro {
         private alertLevel: number = 10;
         private alertScale: number = 0.9;
         public musicActive: boolean = false;
+        // Sustained-loudness floor while dancing — own servo noise raises
+        // avgLoud, so music must clear a higher bar to keep the state.
+        private readonly DANCE_SUSTAIN_LOUD: number = 95;
+        private dbgMusicTs: number = 0;
         private restState: number = 26;
         private restStateArr: number[] = [26];   // 1-elem wrapper for restState, reused by rest()
         private restOffsets: number[] = [0, 0, 0, 0, 0, 0];  // scratch for rest()
         private moveOffsets: number[] = [0, 0, 0, 0, 0, 0];  // scratch for moveBalance()
+        // --- auto servo-trim ---------------------------------------------
+        // Market feet trims span ±7 (any value, possibly mixed batches) and
+        // stay fixed until a servo is replaced. The stance foot's commanded
+        // angle IS the intended body tilt (+footCmd → -roll, per rest()'s
+        // sign), so residual = rl - expectedTilt during that foot's stance
+        // phase isolates its mechanical trim error — even inside the
+        // ±walkTilt deadband where the balance controller produces no
+        // corrective signal. Each foot's EMA drifts its own trim toward
+        // residual; a divergence guard reverts to boot trims if the bias
+        // grows after drift starts (wrong sign mapping, e.g. a different
+        // mechanical arrangement). Converged trims persist to flash once.
+        private trimBiasL: number = 0;
+        private trimBiasR: number = 0;
+        private trimWarmup: number = 0;
+        private trimLastTick: number = 0;
+        private trimStableTicks: number = 0;
+        private trimDrifted: boolean = false;
+        private trimTravel: number = 0;
+        private trimBiasAtDrift: number = 0;
+        private trimBase0: number = 0;
+        private trimBase2: number = 0;
+        private trimDisabled: boolean = false;
+        // Measurement validity: rl lags the commanded angle (body sway)
+        // and servoStep interpolates toward the state target, so the
+        // residual is only meaningful once the instantaneous gait angle
+        // (target - ctrl - trim) has CONVERGED to the state target —
+        // effectively the last ~20% of each move. The closeness gate
+        // covers both mid-step interpolation and the foot-switch spike.
+        private readonly GAIT_SETTLE_TOL: number = 2.0; // servo deg
+        private lastTiltOffset: number = 0;
+        // Head roll per degree of planted-foot deviation — feet roll >
+        // head roll (mechanical ratio < 1). Tune on hardware if the
+        // residual saturates at a fixed offset.
+        private readonly FOOT_ROLL_RATIO: number = 0.4;
         private sideStepOffsets: number[] = [0, 0, 0, 0, 0, 0]; // scratch for sideStep()
         private danceOffsets: number[] = [0, 0, 0, 0, 0, 0];   // scratch for danceMove()
         private exploreMidScratch: number[] = [];              // scratch for setExploreParam() mid window
@@ -1931,17 +1972,32 @@ namespace robotPuPro {
          * Sample the mic and refresh musicActive. Optional ts/loud let callers
          * that already sampled (dance) share them instead of re-reading.
          */
-        public detectMusic(ts?: number, loud?: number): boolean {
+        public detectMusic(ts?: number, loud?: number, loudThreshold: number = 65): boolean {
             if (ts == undefined) ts = control.millis();
             if (loud == undefined) loud = input.soundLevel();
             this.music.isABeat(ts, loud, 1.005);
             const p = this.music.period;
             let active = false;
-            if (p > 0 && loud >= 70) {
+            // avgLoud is the ring-buffer mean in raw soundLevel units —
+            // sustained loudness, so a single spike can't fake music.
+            if (p > 0 && this.music.avgLoud >= loudThreshold) {
                 const bpm = 60000 / p;
                 if (bpm >= 60 && bpm <= 200) {
                     active = (ts - this.music.lastBeatTime) < (p * 2);
                 }
+            }
+            // Debug: ~2s heartbeat of every gate + a marker on flips —
+            // shows which condition is keeping musicActive alive.
+            if (active != this.musicActive) {
+                debugLog("music " + (active ? "ON" : "off"));
+                this.dbgMusicTs = 0;
+            }
+            if (ts - this.dbgMusicTs > 2000) {
+                this.dbgMusicTs = ts;
+                debugLog("mus avg=" + Math.round(this.music.avgLoud) +
+                    " thr=" + loudThreshold + " p=" + Math.round(p) +
+                    " beat=" + (ts - this.music.lastBeatTime) +
+                    " act=" + active);
             }
             this.musicActive = active;
             return active;
@@ -2383,19 +2439,71 @@ namespace robotPuPro {
             let sts = sp > 0 ? forwardStates : backwardStates;
             this.balanceParam();
 
-            let leftTiltOffset = 0;
-            let rightTiltOffset = 0;
-            let lf = 0;
+            // --- shared measurement (walk gait only) --------------------
+            // servoTarget = targets + servoTrim + servoCtrl, so
+            // servoTarget - ctrl - trim is the gait's own angle at THIS
+            // instant (servoStep interpolates — st[f] is only the
+            // end-of-step destination). Feet center at 90 = level head.
+            // +footCmd → -roll (per rest()), feet roll > head roll, so
+            // headRoll ≈ -FOOT_ROLL_RATIO * footDev and in servo units
+            // residual = rl/RATIO + gaitDev = -(hwErr + trim + ctrl):
+            // 0 with correct trims, and whatever DC the fast loop has to
+            // hold is exactly what belongs in servoTrim.
+            const walkGait = sts === this.pr.walkFwdStates || sts === this.pr.walkBwdStates;
+            // Stance attribution by the tracked state, not pos — pos is
+            // the NEXT index and disagrees at boundaries for a tick.
+            // Walk layout: pos 0,1 = left foot (0) planted, 2,3 = right.
+            const idx = sts.indexOf(this.pcb.currentState);
+            const leftStance = idx >= 0 && idx < sts.length / 2;
+            const f = leftStance ? 0 : 2;
+            const st = this.pr.stateTargets[this.pcb.currentState];
+            const rest = this.pr.stateTargets[0];
+            const gaitAngle = st && rest
+                ? this.pcb.servoTarget[f] - this.pcb.servoCtrl[f] - this.pcb.servoTrim[f]
+                : 0;
+            // rl = asin(ax/maxG)*180/PI breaks in free-fall/impact; the
+            // fall pre-transition window reuses fellCount's own threshold
+            // — past it, FETAL_GST/FALL_GST stop walk() from running.
+            const sensed = walkGait && idx >= 0 && st && rest &&
+                this.maxG >= 800 && this.maxG <= 1300 &&
+                Math.abs(this.bodyRoll2) <= 75 && Math.abs(this.bodyPitch2) <= 75;
+            // rl lags the command (body sway) — the residual is only
+            // meaningful once the instantaneous gait angle has converged
+            // to the state target, i.e. the last ~20% of each move. This
+            // covers both mid-step interpolation and the foot-switch
+            // spike, where rl still carries the OTHER foot's lean.
+            const settled = sensed &&
+                Math.abs(gaitAngle - st[f]) <= this.GAIT_SETTLE_TOL;
+            const residual = settled
+                ? this.rl / this.FOOT_ROLL_RATIO + (gaitAngle - rest[f])
+                : 0;
 
-            if (this.pcb.pos < sts.length / 2) { // Reference internal PCB
-                leftTiltOffset = Math.min(this.maxRollCtrl, Math.max(0.0, this.bodyRoll * 0.8 - this.pr.walkTilt));
-                lf = -12 * di;
-            } else {
-                rightTiltOffset = Math.max(-this.maxRollCtrl, Math.min(0.0, this.bodyRoll * 0.8 + this.pr.walkTilt));
-                lf = 12 * di;
+            // --- fast loop: control vector (high learning rate) ---------
+            // Proportional correction in servo units — reacts to trim
+            // error, floor tilt and stumbles alike. Gain < 1 because
+            // residual contains last tick's own ctrl; the slow loop
+            // removes the DC undercorrection over time. During the
+            // ~80% settle window the correction just holds — zeroing it
+            // mid-landing would twitch. Gaits with an unverified stance
+            // layout (skate) keep the legacy deadband path on absolute
+            // roll.
+            let tiltOffset = 0;
+            if (settled) {
+                tiltOffset = Math.max(-this.maxRollCtrl,
+                    Math.min(this.maxRollCtrl, residual * 0.8));
+                this.lastTiltOffset = tiltOffset;
+            } else if (sensed) {
+                tiltOffset = this.lastTiltOffset;
+            } else if (!walkGait) {
+                if (this.pcb.pos < sts.length / 2) {
+                    tiltOffset = Math.min(this.maxRollCtrl,
+                        Math.max(0.0, this.bodyRoll * 0.8 - this.pr.walkTilt));
+                } else {
+                    tiltOffset = Math.max(-this.maxRollCtrl,
+                        Math.min(0.0, this.bodyRoll * 0.8 + this.pr.walkTilt));
+                }
             }
-
-            let tiltOffset = leftTiltOffset + rightTiltOffset;
+            const lf = this.pcb.pos < sts.length / 2 ? -12 * di : 12 * di;
             sp /= 1.0 + 0.01 * (Math.abs(this.bodyRoll) + Math.abs(this.bodyPitch)) + Math.sqrt(Math.abs(tiltOffset * 0.5));
 
             const o = this.moveOffsets;
@@ -2403,6 +2511,90 @@ namespace robotPuPro {
             o[3] = -lf - tiltOffset; o[4] = -40 * di - tiltOffset;
             o[5] = Math.min(25.0, -2.0 * this.bodyPitch2);
             this.setControlOffsets(SYNC_BODY_JOINTS, o);
+
+            // --- slow loop: trim vector (low learning rate) -------------
+            // The correction the control vector keeps paying is what
+            // belongs in the servo. Per-stance-foot EMA of the applied
+            // tiltOffset drifts that foot's trim toward it; as trim
+            // absorbs the bias, control output decays to zero and the
+            // trims persist the fix. Per-foot drift handles mixed batches
+            // (L+4 / R-4) as well as the common-mode batch fault.
+            const now = input.runningTime();
+            if (now - this.trimLastTick > 300) {
+                // Gait (re)started — a fresh bout gets a fresh window.
+                this.trimBiasL = 0;
+                this.trimBiasR = 0;
+                this.trimWarmup = 0;
+            }
+            if (!this.trimDisabled && settled) {
+                // >25° of servo-units residual in one step is a rock/
+                // stumble, never a trim error — reject before it drags
+                // the EMA. >300ms of rejections trips the bout-reset.
+                if (Math.abs(residual) <= 25) {
+                    this.trimLastTick = now;
+                    this.trimWarmup++;
+                    // ~200-tick window per phase — heading diversity is
+                    // what separates servo bias (body-fixed, heading-
+                    // invariant) from floor tilt (world-fixed, washes out
+                    // as the robot wanders in circles).
+                    if (leftStance) {
+                        this.trimBiasL = this.trimBiasL * 0.995 + tiltOffset * 0.005;
+                    } else {
+                        this.trimBiasR = this.trimBiasR * 0.995 + tiltOffset * 0.005;
+                    }
+                }
+                if (this.trimWarmup >= 400) {
+                    const mag = (Math.abs(this.trimBiasL) + Math.abs(this.trimBiasR)) * 0.5;
+                    // Divergence guard: a wrong sign convention shows as
+                    // the needed correction GROWING after drift starts —
+                    // restore boot trims and stop.
+                    if (this.trimDrifted && this.trimTravel > 0.5 &&
+                        mag > this.trimBiasAtDrift * 1.5) {
+                        this.pcb.servoTrim[0] = this.trimBase0;
+                        this.pcb.servoTrim[2] = this.trimBase2;
+                        this.trimDrifted = false;
+                        this.trimDisabled = true;
+                        debugLog("autotrim diverged, reverted");
+                    } else {
+                        // Only the planted foot commits — the residual at
+                        // this tick is attributed to it, and it dominates
+                        // head roll. The swing foot's trim never moves on
+                        // the other foot's measurements.
+                        const b = leftStance ? this.trimBiasL : this.trimBiasR;
+                        let moved = false;
+                        if (Math.abs(b) > 0.4) {
+                            // <=0.25 deg/s — a 4 deg error converges
+                            // over ~30-60s of walking spread across
+                            // bouts. Trims are fixed for the servo's
+                            // life; slow drift keeps floor-tilt
+                            // false convergence bounded.
+                            const drift = Math.min(0.005, Math.abs(b) * 0.0005) * (b > 0 ? 1 : -1);
+                            if (!this.trimDrifted) {
+                                this.trimBase0 = this.pcb.servoTrim[0];
+                                this.trimBase2 = this.pcb.servoTrim[2];
+                                this.trimBiasAtDrift = mag;
+                            }
+                            this.pcb.servoTrim[f] =
+                                Math.min(10, Math.max(-10, this.pcb.servoTrim[f] + drift));
+                            this.trimTravel += Math.abs(drift);
+                            moved = true;
+                        }
+                        if (moved) {
+                            this.trimDrifted = true;
+                            this.trimStableTicks = 0;
+                        } else if (this.trimDrifted && mag <= 0.4) {
+                            // Converged: control vector back near zero and
+                            // trims hold the correction — persist once.
+                            if (++this.trimStableTicks > 200) {
+                                this.writeConfig();
+                                this.trimDrifted = false;
+                                debugLog("autotrim saved f0=" + this.pcb.servoTrim[0] +
+                                    " f2=" + this.pcb.servoTrim[2]);
+                            }
+                        }
+                    }
+                }
+            }
 
             // Call internal servo move
             return this.pcb.move(this.pr, sts, sync_list, sp, async_list, sp);
@@ -3101,8 +3293,11 @@ namespace robotPuPro {
             let sl = input.soundLevel();
             // 1. Check for a musical beat using the MusicLib helper; also
             // refreshes musicActive — dance is one of the two states that
-            // run detection (see idle()).
-            this.detectMusic(ts, sl);
+            // run detection (see idle()). The sustain threshold is raised:
+            // the robot's own servo noise is periodic enough to register
+            // beats AND holds avgLoud above the entry floor — without the
+            // margin, the detector hears itself and never exits.
+            this.detectMusic(ts, sl, this.DANCE_SUSTAIN_LOUD);
             return this.danceMove(ts, sl)
         }
 
