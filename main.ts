@@ -1163,4 +1163,12 @@ namespace robotPuPro {
         return ensureRobot().gamepadConnected;
     }
 
+    // The hardware WDT is armed in a C++ static initializer (watchdog.cpp)
+    // before any TypeScript runs — the feeder can't start there because no
+    // fibers exist yet, so this top-level call starts it at program start,
+    // before onStart and before any soul's main.ts. Keeps the WDT fed even
+    // for programs that include the extension but never start the robot;
+    // the progress watcher stays lazy (first heartbeat or robot.start()).
+    pupro.wdFeed()
+
 }

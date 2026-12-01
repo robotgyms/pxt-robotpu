@@ -495,13 +495,13 @@ namespace robotPuPro {
     // ------------------------------------------------------------------
     // Shared I2C bus serialization
     //
-    // CODAL fibers yield inside pins.i2c* while waiting for the TWI
-    // peripheral, so two fibers doing I2C concurrently can interleave a
-    // transaction mid-transfer (corrupt data, or a wedged bus that freezes
-    // every fiber touching I2C). All bus traffic goes through the helpers
-    // below, which hold a cooperative lock for the duration of each
-    // transaction: an uncontended call costs a flag check only — no queue,
-    // no fiber handoff — while a contended caller sleeps ~1 ms.
+    // Two fibers doing I2C concurrently can interleave a transaction
+    // mid-transfer (corrupt data, or a wedged bus). All bus traffic goes
+    // through the helpers below — now bounded natives (i2c.cpp): a fault
+    // costs ~50ms max instead of parking the fiber forever, so the lock
+    // only has to serialize, not shield. An uncontended call costs a flag
+    // check only — no queue, no fiber handoff — while a contended caller
+    // sleeps ~1 ms.
     //
     // Rule: the lock is taken once per transaction and never nested — a
     // helper that locks must not be called from code already holding it.
@@ -552,9 +552,9 @@ namespace robotPuPro {
     export function i2cTransaction(addr: number, tx?: Buffer, rxLen: number = 0, repeated: boolean = false): Buffer {
         i2cLock();
         let rx = pins.createBuffer(0);
-        if (tx) pins.i2cWriteBuffer(addr, tx, repeated);
+        if (tx) pupro.i2cWriteBuffer(addr, tx, repeated);
         if (rxLen > 0) {
-            rx = pins.i2cReadBuffer(addr, rxLen);
+            rx = pupro.i2cReadBuffer(addr, rxLen);
         }
         i2cUnlock();
         // Report after releasing the lock: a parked writeLine here would
@@ -568,7 +568,7 @@ namespace robotPuPro {
     /** Serialized replacement for pins.i2cWriteBuffer on the shared bus. */
     export function i2cWriteBuffer(addr: number, buf: Buffer, repeated?: boolean): void {
         i2cLock();
-        pins.i2cWriteBuffer(addr, buf, repeated || false);
+        pupro.i2cWriteBuffer(addr, buf, repeated || false);
         i2cUnlock();
     }
 
@@ -595,22 +595,19 @@ namespace robotPuPro {
     // Reboots the micro:bit when a registered loop stops beating — a parked
     // fiber cannot call for help, but its silence can. Guards the freeze mode
     // the hardware WDT misses: scheduler alive, functional fibers parked on a
-    // never-returning I2C call / lock / writeLine. The watcher itself never
-    // touches serial or I2C so it cannot be parked by the same wedge.
+    // never-returning I2C call / lock / writeLine. The watcher is a native
+    // fiber (watchdog.cpp) that never touches serial or I2C so it cannot be
+    // parked by the same wedge.
     export const WD_CH_MAIN = 0;
     export const WD_CH_CAP = 1;
     export const WD_CH_GAIT = 2;
     const WD_CHANNELS = 4;
-    const WD_STALL_MS = 4000;
-    let wdBeat: number[] = [];
-    let wdOn: boolean[] = [];
-    let wdWatcherStarted = false;
 
     /**
      * Report a critical loop alive; call once per loop iteration. The first
      * call arms the channel — armed channels that stop beating reboot.
      * Internal API (e.g. pxt-robotpu-cap): must be called inside a loop
-     * beating faster than every 4 s; a single call arms the channel, then
+     * beating faster than every 2.5 s; a single call arms the channel, then
      * its silence resets the board.
      * @param channel WD_CH_* slot for this loop
      */
@@ -619,15 +616,7 @@ namespace robotPuPro {
     //% group="Advanced"
     //% weight=48
     export function watchdogHeartbeat(channel: number): void {
-        if (channel < 0 || channel >= WD_CHANNELS) return;
-        if (wdBeat.length == 0) {
-            for (let i = 0; i < WD_CHANNELS; i++) {
-                wdBeat.push(0);
-                wdOn.push(false);
-            }
-        }
-        wdBeat[channel] = input.runningTime();
-        wdOn[channel] = true;
+        pupro.wdBeat(channel);
     }
 
     /**
@@ -641,39 +630,21 @@ namespace robotPuPro {
     //% group="Advanced"
     //% weight=48
     export function watchdogRelease(channel: number): void {
-        if (channel >= 0 && channel < wdOn.length) wdOn[channel] = false;
+        pupro.wdRelease(channel);
     }
 
     /**
      * Start the progress watchdog. Runs automatically when the robot
-     * initializes; ~5 s after an armed channel stops beating, the chip
-     * resets. Internal API; guarded against double-start.
+     * initializes; ~2.5 s after an armed channel stops beating, the chip
+     * resets. Internal API; the native watcher is guarded against
+     * double-start.
      */
     //% blockId=robotpu_progress_watchdog block="start progress watchdog"
     //% subcategory="Setup"
     //% group="Advanced"
     //% weight=48
     export function startProgressWatchdog(): void {
-        if (wdWatcherStarted) return;
-        wdWatcherStarted = true;
-        control.inBackground(function () {
-            while (true) {
-                basic.pause(500);
-                const now = input.runningTime();
-                for (let i = 0; i < wdOn.length; i++) {
-                    if (wdOn[i] && now - wdBeat[i] > WD_STALL_MS) {
-                        // Spawn the reset fiber before anything else; this path
-                        // never prints — a parked writeLine must not kill recovery.
-                        control.inBackground(function () {
-                            basic.pause(120);
-                            control.reset();
-                        });
-                        basic.pause(200);
-                        control.reset();
-                    }
-                }
-            }
-        });
+        pupro.wdStart();
     }
 
     export class PCB {
