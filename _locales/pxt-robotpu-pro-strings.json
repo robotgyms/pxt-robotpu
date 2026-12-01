@@ -98,5 +98,6 @@
   "robotPuPro.watchdogHeartbeat|block": "watchdog heartbeat %channel",
   "robotPuPro.watchdogRelease|block": "watchdog release %channel",
   "robotPuPro.startProgressWatchdog|block": "start progress watchdog",
-  "robotPuPro.gamepadConnected|block": "gamepad connected"
+  "robotPuPro.gamepadConnected|block": "gamepad connected",
+  "robotPuPro.detectMusic|block": "detect music now"
 }

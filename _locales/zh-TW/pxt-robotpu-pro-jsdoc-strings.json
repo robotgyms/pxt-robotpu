@@ -193,5 +193,6 @@
   "robotPuPro.watchdogRelease": "釋放看門狗通道——用於正常關閉的迴圈（如 stopCogniCap），避免其靜默觸發復位。",
   "robotPuPro.watchdogRelease|param|channel": "要停用的 WD_CH_* 槽位",
   "robotPuPro.startProgressWatchdog": "啟動進度看門狗。機器人初始化時自動執行；已啟用通道停止心跳約 5 秒後，晶片復位。",
-  "robotPuPro.gamepadConnected": "手把命令持續到達時返回 true；無線靜默約 2 秒後變為 false。"
+  "robotPuPro.gamepadConnected": "手把命令持續到達時返回 true；無線靜默約 2 秒後變為 false。",
+  "robotPuPro.detectMusic": "立即執行音樂偵測——取樣麥克風、更新節拍偵測器，並返回目前是否在播放音樂。快取結果也可透過「正在播放音樂」積木讀取。"
 }

@@ -1019,7 +1019,16 @@ namespace robotPuPro {
     //% group="Sensors"
     //% weight=37 blockGap=8
     export function isMusic(): boolean {
-        return ensureRobot().getIsMusic();
+        return ensureRobot().musicActive;
+    }
+
+    /** Run music detection now — samples the microphone, updates the beat detector, and returns whether music is currently playing. The cached result is also available from `is music playing`. */
+    //% blockId=robotpu_detect_music block="detect music now"
+    //% subcategory="Sensors"
+    //% group="Advanced"
+    //% weight=37 blockGap=8
+    export function detectMusic(): boolean {
+        return ensureRobot().detectMusic();
     }
 
     /** Return a 0-1 LED level that pulses on louder sounds. @param pulseLevel 1 = VU meter, 4 = strong pulse (default). @param decay 0 = instant off, 0.86 = quick fade (default), 0.95 = slow fade. Use with `leftEyeBright` or `rightEyeBright`. */

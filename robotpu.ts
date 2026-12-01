@@ -1702,7 +1702,7 @@ namespace robotPuPro {
         private musicSince: number = -1;         // when continuous music started (-1 = none)
         private alertLevel: number = 10;
         private alertScale: number = 0.9;
-        private musicActive: boolean = false;
+        public musicActive: boolean = false;
         private restState: number = 26;
         private restStateArr: number[] = [26];   // 1-elem wrapper for restState, reused by rest()
         private restOffsets: number[] = [0, 0, 0, 0, 0, 0];  // scratch for rest()
@@ -1956,15 +1956,28 @@ namespace robotPuPro {
             return this.music.beat;
         }
 
-        public getIsMusic(): boolean {
-            const ts = control.millis();
-            const loud = input.soundLevel();
+        /**
+         * Sample the mic and refresh musicActive. Optional ts/loud let callers
+         * that already sampled (dance) share them instead of re-reading.
+         */
+        public detectMusic(ts?: number, loud?: number): boolean {
+            if (ts == undefined) ts = control.millis();
+            if (loud == undefined) loud = input.soundLevel();
             this.music.isABeat(ts, loud, 1.005);
             const p = this.music.period;
-            if (p <= 0 || loud < 70) return false;
-            const bpm = 60000 / p;
-            if (bpm < 60 || bpm > 200) return false;
-            return (ts - this.music.lastBeatTime) < (p * 2);
+            let active = false;
+            if (p > 0 && loud >= 70) {
+                const bpm = 60000 / p;
+                if (bpm >= 60 && bpm <= 200) {
+                    active = (ts - this.music.lastBeatTime) < (p * 2);
+                }
+            }
+            this.musicActive = active;
+            return active;
+        }
+
+        public getIsMusic(): boolean {
+            return this.musicActive;
         }
 
         /**
@@ -2481,7 +2494,8 @@ namespace robotPuPro {
             // the sound. stateMachine() skips blink() while musicActive is true.
             // Non-music mode: occasionally decay alertLevel so blink() gradually
             // dims the eyes until the robot decides to sleep.
-            this.musicActive = this.getIsMusic();
+            // Rest is one of the two states that run detection (see dance()).
+            this.detectMusic();
             let yaw = 0;
             if (this.musicActive) {
                 const b = Math.round(this.ledLevel() * 1023);
@@ -3114,8 +3128,10 @@ namespace robotPuPro {
         public dance(): number {
             let ts = control.millis();
             let sl = input.soundLevel();
-            // 1. Check for a musical beat using the MusicLib helper
-            this.music.isABeat(ts, sl, 1.005);
+            // 1. Check for a musical beat using the MusicLib helper; also
+            // refreshes musicActive — dance is one of the two states that
+            // run detection (see idle()).
+            this.detectMusic(ts, sl);
             return this.danceMove(ts, sl)
         }
 
