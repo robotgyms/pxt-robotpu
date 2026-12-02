@@ -1705,13 +1705,18 @@ namespace robotPuPro {
         // -hwErr in servo units — the ideal ABSOLUTE trim, independent of
         // the trim/ctrl currently applied (they sit inside servoTarget).
         // Fast loop: per-foot EMA of residual → each foot's servoCtrl holds
-        // its own correction (preload the landing foot). Slow loop: batch
-        // sufficient statistics over stance cycles → geometric commits to
-        // servoTrim in RAM; flash write only when the estimate proves the
-        // error exceeds the ±2° mechanical tolerance, once per boot, while
-        // quiescent. Steering leans through knees/head yaw (lf, -40di),
-        // NOT the feet — rl swings ±18° in turns and lingers ~0.5s after
-        // di returns to 0, so all evidence requires sustained |di| quiet.
+        // its own correction, deadbanded under 5° so sub-limp leans cost
+        // nothing (a moving ctrl target slows the gait). Slow loop: the
+        // tilt offsets (resFilt − servoTrim) are the computed trim; each
+        // completed walk step moves servoTrim 10% of that offset — the
+        // foot stays near-flat through the whole approach. trim+ctrl
+        // share one adjustment vector, so each step also shrinks the
+        // offset — no double application. Flash write only when drift
+        // from the persisted value exceeds the ±2° mechanical tolerance,
+        // while quiescent, spaced ≥30s for wear. Steering leans through
+        // knees/head yaw (lf, -40di), NOT the feet — rl swings ±18° in
+        // turns and lingers ~0.5s after di returns to 0, so all evidence
+        // requires sustained |di| quiet.
         private resFiltL: number = 0;   // EMA of residual — L foot (0)
         private resFiltR: number = 0;   // EMA of residual — R foot (2)
         private cycSum: number = 0;     // current stance-phase aggregate
@@ -1720,24 +1725,24 @@ namespace robotPuPro {
         private lastStateIdx: number = -1;
         private diQuietTicks: number = 0;
         private senseBadTicks: number = 0;
-        private trimNL: number = 0; private trimSumL: number = 0; private trimSqL: number = 0;
-        private trimNR: number = 0; private trimSumR: number = 0; private trimSqR: number = 0;
         private trimLastTick: number = 0;
         private trimBase0: number = 0;
         private trimBase2: number = 0;
         private trimDrifted: boolean = false;
         private trimDisabled: boolean = false;
         private trimWritePending: boolean = false;
-        private trimWritten: boolean = false;
+        private lastWrittenTrim0: number = 0;
+        private lastWrittenTrim2: number = 0;
+        private lastWriteTick: number = 0;
         private lastTiltOffset: number = 0;
         private readonly GAIT_SETTLE_TOL: number = 2.5;  // servo deg
         private readonly DI_QUIET_TICKS: number = 25;    // ~0.5s at 20ms tick
         private readonly TRIM_TOLERANCE: number = 2.0;   // mechanical spec
-        private readonly TRIM_WRITE_Z: number = 1.3;     // ~90% confidence
-        private readonly TRIM_BATCH_MIN: number = 20;    // stance cycles
+        private readonly TRIM_LR: number = 0.2;          // per-step fraction of offset applied
+        private readonly TRIM_STEP_DB: number = 0.3;     // tilt-offset deadband for stepping
+        private readonly CTRL_DEADBAND: number = 5.0;    // |needed ctrl| under this → 0
+        private readonly WRITE_MIN_MS: number = 30000;   // flash wear spacing between writes
         private trimCommitFlag: number = 0;            // trace col: 1=L committed, 2=R, 3=both
-        private trimEvalPending: number = 0;           // bit0=L bit1=R: batch eval due at step end
-        private readonly TRIM_COMMIT_CAP: number = 4.0;  // deg per commit — halves convergence time on large offsets
         private readonly RES_FILT_ALPHA: number = 0.15;  // ~7-tick window
         // Head roll per degree of planted-foot deviation, per foot —
         // measured on hardware (trim-delta runs): see doc. Feet roll >
@@ -1865,7 +1870,6 @@ namespace robotPuPro {
             this.name = name;
             this.gst = Action.Rest;
             this.lastCmdTS = control.millis();
-            this.readConfig();
 
             // Hardware Setup
             this.sonar = new HCSR04(DigitalPin.P2, DigitalPin.P8);
@@ -2138,6 +2142,8 @@ namespace robotPuPro {
                     this.pcb.servoTrim[i] = clampDeg(v, TRIM_LIMIT);
                 }
             }
+            this.lastWrittenTrim0 = this.pcb.servoTrim[0];
+            this.lastWrittenTrim2 = this.pcb.servoTrim[2];
         }
 
         public writeConfig(): void {
@@ -2404,6 +2410,7 @@ namespace robotPuPro {
                     this.lastRightLegAngle = this.pcb.servoTarget[3];
                 }
                 this.odom.pedometer += 1;
+                this.stepAutoTrim();
             }
             return ret;
         }
@@ -2538,7 +2545,7 @@ namespace robotPuPro {
             const o = this.moveOffsets;
             o[5] = Math.min(25.0, -2.0 * this.bodyPitch2);
             if (walkGait) {
-                this.ctrlResidual(o, di, sts, residual, clean, steady, leftStance);
+                this.ctrlResidual(o, di, sts, residual, clean, steady, fwdWalk, leftStance);
             } else {
                 this.ctrlDeadband(o, di, sts);
             }
@@ -2555,20 +2562,18 @@ namespace robotPuPro {
                 serial.writeLine("" + spIn + ", " + di + ", " + this.pcb.pos + ", " + idx + ", " +
                     this.rl + ", " + this.bodyRoll + ", " + this.bodyPitch2 + ", " +
                     this.accX + ", " + this.accY + ", " + this.accZ + ", " +
-                    this.pcb.servoTarget[0] + ", " + this.pcb.servoCtrl[0] + ", " + (this.estTrim(true) - this.pcb.servoTrim[0]) + ", " +
-                    this.pcb.servoTarget[2] + ", " + this.pcb.servoCtrl[2] + ", " + (this.estTrim(false) - this.pcb.servoTrim[2]) + ", " +
+                    this.pcb.servoTarget[0] + ", " + this.pcb.servoCtrl[0] + ", " + this.leftTiltOffset + ", " +
+                    this.pcb.servoTarget[2] + ", " + this.pcb.servoCtrl[2] + ", " + this.rightTiltOffset + ", " +
                     this.resFiltL + ", " + this.resFiltR + ", " + this.trimCommitFlag);
                 this.trimCommitFlag = 0;    // one-shot: next rows show new commits only
             }
 
             // --- slow loop: trim vector --------------------------------
             // Accumulate the residual every tick (cycle time-mean); the
-            // expensive parts — batch eval, commit, flash write — run once
-            // per completed step in finishTrimStep.
+            // trim shift + flash write run once per completed step in
+            // stepAutoTrim(), called from walk() — never mid-stance.
             this.updateAutoTrim(residual, clean, straight && fwdWalk, f, idx);
-            const moveRet = this.pcb.move(this.pr, sts, sync_list, sp, async_list, sp);
-            if (moveRet == 0) this.finishTrimStep();
-            return moveRet;
+            return this.pcb.move(this.pr, sts, sync_list, sp, async_list, sp);
         }
 
         // Residual policy (walk gaits) — plug-and-play control vector.
@@ -2582,9 +2587,12 @@ namespace robotPuPro {
         // into servoTrim, leaving resFilt for the AC terrain work.
         private ctrlResidual(o: number[], di: number, sts: number[],
             residual: number, settled: boolean, steady: boolean,
-            leftStance: boolean) {
+            fwdWalk: boolean, leftStance: boolean) {
             const a = this.RES_FILT_ALPHA;
-            if (settled && steady) {
+            // Backward gait puts j_t on opposite joints — its residual is
+            // systematically biased. Only forward steps feed evidence;
+            // backward steps take the bleed path below.
+            if (settled && steady && fwdWalk) {
                 // >15° residual can't be hardware error — turn sway /
                 // transition artifact; keep it out of the correction.
                 if (Math.abs(residual) <= 15) {
@@ -2603,10 +2611,16 @@ namespace robotPuPro {
                 this.resFiltL += (this.pcb.servoTrim[0] - this.resFiltL) * 0.002;
                 this.resFiltR += (this.pcb.servoTrim[2] - this.resFiltR) * 0.002;
             }
-            const cL = Math.min(this.maxRollCtrl,
+            let cL = Math.min(this.maxRollCtrl,
                 Math.max(-this.maxRollCtrl, this.resFiltL - this.pcb.servoTrim[0]));
-            const cR = Math.min(this.maxRollCtrl,
+            let cR = Math.min(this.maxRollCtrl,
                 Math.max(-this.maxRollCtrl, this.resFiltR - this.pcb.servoTrim[2]));
+            // Deadband: under 5° of needed correction the robot can limp
+            // — a moving ctrl target keeps the step endpoint shifting,
+            // so below the band the vector snaps to 0 and trim takes
+            // over the DC. Above it ctrl still handles bumps/pushes.
+            if (Math.abs(cL) < this.CTRL_DEADBAND) cL = 0;
+            if (Math.abs(cR) < this.CTRL_DEADBAND) cR = 0;
             const t = leftStance ? cL : cR;
             this.lastTiltOffset = t;
             const lf = this.pcb.pos < sts.length / 2 ? -12 * di : 12 * di;
@@ -2663,54 +2677,35 @@ namespace robotPuPro {
         private flushTrimCycle() {
             const foot = this.cycFoot;
             if (foot >= 0 && this.cycN > 0) {
-                const m = this.cycSum / this.cycN;
+                // Computed trim = the correction the control vector is
+                // currently carrying on that foot — stepAutoTrim slowly
+                // migrates it into servoTrim.
                 if (foot === 0) {
-                    this.trimNL++; this.trimSumL += m; this.trimSqL += m * m;
+                    this.leftTiltOffset = this.resFiltL - this.pcb.servoTrim[0];
                 } else {
-                    this.trimNR++; this.trimSumR += m; this.trimSqR += m * m;
+                    this.rightTiltOffset = this.resFiltR - this.pcb.servoTrim[2];
                 }
-                this.trimEvalPending |= foot === 0 ? 1 : 2;
             }
             this.cycSum = 0; this.cycN = 0; this.cycFoot = -1;
         }
 
-        // Step-end trim work — stats eval + flash write, once per completed
-        // step so the per-tick gait loop only pays accumulation cost.
-        private finishTrimStep() {
-            if (this.trimEvalPending & 1) this.evalTrimBatch(true);
-            if (this.trimEvalPending & 2) this.evalTrimBatch(false);
-            this.trimEvalPending = 0;
-            if (input.runningTime() - this.trimLastTick > 300 &&
-                this.trimWritePending && !this.trimWritten) {
-                this.writeConfig();
-                this.trimWritten = true;
-                this.trimWritePending = false;
-                debugLog("autotrim saved f0=" + this.pcb.servoTrim[0] +
-                    " f2=" + this.pcb.servoTrim[2]);
-            }
-        }
-
-        // Live t* estimate for the foot's current batch — 0 until the
-        // first qualifying residual sample arrives.
-        private estTrim(left: boolean): number {
-            const n = left ? this.trimNL : this.trimNR;
-            return n > 0 ? (left ? this.trimSumL : this.trimSumR) / n : 0;
-        }
-
-        private evalTrimBatch(left: boolean) {
-            const f = left ? 0 : 2;
-            const n = left ? this.trimNL : this.trimNR;
-            if (n < this.TRIM_BATCH_MIN) return;
-            const sum = left ? this.trimSumL : this.trimSumR;
-            const sq = left ? this.trimSqL : this.trimSqR;
-            const mean = sum / n;                        // t* estimate
-            let v = sq / n - mean * mean;
-            const se = Math.sqrt(v > 0 ? v : 0) / Math.sqrt(n);
-            const delta = mean - this.pcb.servoTrim[f];  // distance to ideal
-            const confident = Math.abs(delta) > this.TRIM_WRITE_Z * se || n >= 100;
-            if (Math.abs(delta) > 0.5 && confident) {
-                // |t*| beyond sanity = broken model/sign — revert, stop.
-                if (Math.abs(mean) > 12) {
+        // Trim application + flash commit — once per COMPLETED walk step,
+        // called from walk() so trims can never shift during rest/fall
+        // states or non-walk gaits. Each step shifts servoTrim by
+        // TRIM_LR of the tracked offset — a geometric approach to ground
+        // truth that keeps the foot near-flat the whole way instead of
+        // waiting for one large commit.
+        private stepAutoTrim() {
+            if (this.trimDisabled) return;
+            // Computed trim = the correction ctrl is still carrying.
+            this.leftTiltOffset = this.resFiltL - this.pcb.servoTrim[0];
+            this.rightTiltOffset = this.resFiltR - this.pcb.servoTrim[2];
+            for (let i = 0; i < 2; i++) {
+                const f = i == 0 ? 0 : 2;
+                const off = i == 0 ? this.leftTiltOffset : this.rightTiltOffset;
+                if (Math.abs(off) <= this.TRIM_STEP_DB) continue;
+                // |offset| beyond sanity = broken model/sign — revert.
+                if (Math.abs(off) > 12) {
                     this.pcb.servoTrim[0] = clampDeg(this.trimBase0, TRIM_LIMIT);
                     this.pcb.servoTrim[2] = clampDeg(this.trimBase2, TRIM_LIMIT);
                     this.trimDisabled = true;
@@ -2722,22 +2717,34 @@ namespace robotPuPro {
                     this.trimBase2 = this.pcb.servoTrim[2];
                     this.trimDrifted = true;
                 }
-                const step = Math.min(this.TRIM_COMMIT_CAP, Math.abs(delta) * 0.5) *
-                    (delta > 0 ? 1 : -1);
+                const step = this.TRIM_LR * off;
                 this.pcb.servoTrim[f] = Math.min(10,
                     Math.max(-10, this.pcb.servoTrim[f] + step));
-                this.trimCommitFlag |= left ? 1 : 2;
-                debugLog("autotrim commit f" + f + " t*=" + mean + " n=" + n);
-                // Write gate: only a proven out-of-spec error justifies
-                // flash — sub-tolerance corrections stay in RAM.
-                if (Math.abs(mean) > this.TRIM_TOLERANCE + this.TRIM_WRITE_Z * se) {
-                    this.trimWritePending = true;
-                }
+                // trim+ctrl share one adjustment vector — the tracked
+                // offset must drop by the absorbed step or the same
+                // correction is applied twice (double-trim).
+                if (i == 0) this.leftTiltOffset -= step;
+                else this.rightTiltOffset -= step;
+                this.trimCommitFlag |= i == 0 ? 1 : 2;
             }
-            // Fresh evidence after a confident eval; cap unbounded growth.
-            if (confident || n >= 300) {
-                if (left) { this.trimNL = 0; this.trimSumL = 0; this.trimSqL = 0; }
-                else { this.trimNR = 0; this.trimSumR = 0; this.trimSqR = 0; }
+            // Flash commit gate: only a real drift from the persisted
+            // value (>= mechanical tolerance) justifies a write — fired
+            // at a quiescent bout boundary and spaced for flash wear.
+            if (!this.trimWritePending &&
+                (Math.abs(this.pcb.servoTrim[0] - this.lastWrittenTrim0) >= this.TRIM_TOLERANCE ||
+                    Math.abs(this.pcb.servoTrim[2] - this.lastWrittenTrim2) >= this.TRIM_TOLERANCE)) {
+                this.trimWritePending = true;
+            }
+            const now = input.runningTime();
+            if (this.trimWritePending && now - this.trimLastTick > 300 &&
+                now - this.lastWriteTick > this.WRITE_MIN_MS) {
+                this.writeConfig();
+                this.lastWrittenTrim0 = this.pcb.servoTrim[0];
+                this.lastWrittenTrim2 = this.pcb.servoTrim[2];
+                this.lastWriteTick = now;
+                this.trimWritePending = false;
+                debugLog("autotrim saved f0=" + this.pcb.servoTrim[0] +
+                    " f2=" + this.pcb.servoTrim[2]);
             }
         }
 
