@@ -22,7 +22,7 @@ namespace robotPuPro {
 
         constructor() {
             this.walkTilt = 16;
-            this.jumpTilt = 27;
+            this.jumpTilt = 34;
             this.legSize = 45;
             this.dof = 10;
 
@@ -52,9 +52,9 @@ namespace robotPuPro {
                 [90, 90, 90, 90, 90, 90, 90, 90, 90, 90],                  // 0: stand
                 [10, 150, 170, 30, 40, 125, 90, 90, 90, 90],               // 1: duck
                 [90 - w_t, 90 + 35, 90 - j_t, 90 + 30, 90 - l_s - 8, 90, 90 - l_s, 90 - l_s, 90, 90], // 2: walk1
-                [93, 90 + l_s, 93, 90 + l_s, 90 - l_s - 8, 90, 90 - l_s, 90 - l_s, 90 - l_s, 90 + l_s],           // 3: w2
+                [89, 90 + l_s, 95, 90 + l_s, 90 - l_s - 8, 90, 90 - l_s, 90 - l_s, 90 - l_s, 90 + l_s],           // 3: w2
                 [90 + j_t, 90 - 30, 90 + w_t, 90 - 35, 90 + l_s + 8, 90, 90 + l_s, 90 + l_s, 90, 90], // 4: w3
-                [87, 90 - l_s, 87, 90 - l_s, 90 + l_s + 8, 90, 90 + l_s, 90 + l_s, 90 - l_s, 90 + l_s],           // 5: w4
+                [85, 90 - l_s, 91, 90 - l_s, 90 + l_s + 8, 90, 90 + l_s, 90 + l_s, 90 - l_s, 90 + l_s],           // 5: w4
                 [90 - w_t, 90 - 25, 90 - j_t, 90 - 45, 90 + l_s, 90, 90 + l_s, 90 + l_s, 90, 90],     // 6: w5
                 [90 + j_t, 90 + 45, 90 + w_t, 90 + 25, 90 - l_s, 90, 90 - l_s, 90 - l_s, 90, 90],     // 7: w6
                 [90 - w_t, 90 + 35, 90 - j_t, 90 + 30, 90 - l_s - 8, 90, 90, 90, 90, 90], // 8: boxing 1
@@ -95,8 +95,8 @@ namespace robotPuPro {
             this.speedCandidates = [
                 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],             // 0
                 [1, 1, 1, 1, 0.5, 0.5, 1, 1, 1, 1],         // 1
-                [2, 1, 1, 1, 1.2, 0.4, 2, 2, 2, 2],         // 2
-                [1, 1, 2, 1, 1.2, 0.4, 2, 2, 2, 2],         // 3
+                [4, 1, 1, 1, 1.2, 0.4, 2, 2, 2, 2],         // 2
+                [1, 1, 4, 1, 1.2, 0.4, 2, 2, 2, 2],         // 3
                 [1, 1, 1, 1, 1.2, 0.4, 1, 1, 1, 1],         // 4
                 [5, 1, 5, 1, 1, 5, 1, 1, 1, 1],             // 5
                 [0.55, 1, 0.55, 1, 1, 1, 1, 1, 1, 1],       // 6
@@ -1722,6 +1722,20 @@ namespace robotPuPro {
         private leftTiltOffset: number = 0;         // Left tilt offset
         private rightTiltOffset: number = 0;         // Right tilt offset
         private maxRollCtrl: number = 15.0; // Max roll control authority
+        // Roll-range trim: min/max roll observed during each stance.
+        // Only the boundaries matter — the range center is invariant to
+        // step speed/interval. See stepFootTrim().
+        private rollMinL: number = 0;
+        private rollMaxL: number = 0;
+        private rollNL: number = 0;
+        private rollMinR: number = 0;
+        private rollMaxR: number = 0;
+        private rollNR: number = 0;
+        private trimCenterDb: number = 4.0;      // deg band around stanceOuter
+        private stanceOuter: number = 28.0;      // healthy outer roll boundary
+                                                 // (deg lean at stance peak)
+        private trimWritePending: boolean = false;
+        private lastWriteTick: number = 0;
 
         /** Current exploration direction bias (-1.0 to 1.0) */
         private exploreDirection: number = 0.0;
@@ -2313,14 +2327,50 @@ namespace robotPuPro {
                     this.odom.leftStep(this.pcb.servoTarget[1] - this.lastLeftLegAngle);
                     this.lastLeftLegAngle = this.pcb.servoTarget[1];
                     this.lastRightLegAngle = this.pcb.servoTarget[3];
+                    this.stepFootTrim(0, this.rollMaxL, this.rollMinL, this.rollMaxL, this.rollNL, this.stanceOuter);
+                    this.rollNL = 0;
                 } else if (this.pcb.lastPos == 3) { // update right step odometry
                     this.odom.rightStep(this.pcb.servoTarget[3] - this.lastRightLegAngle);
                     this.lastLeftLegAngle = this.pcb.servoTarget[1];
                     this.lastRightLegAngle = this.pcb.servoTarget[3];
+                    this.stepFootTrim(2, this.rollMinR, this.rollMinR, this.rollMaxR, this.rollNR, -this.stanceOuter);
+                    this.rollNR = 0;
                 }
                 this.odom.pedometer += 1;
+                // Persist trims at a step boundary — write spacing
+                // protects flash wear.
+                if (this.trimWritePending &&
+                    control.millis() - this.lastWriteTick > 30000) {
+                    this.trimWritePending = false;
+                    this.lastWriteTick = control.millis();
+                    this.writeConfig();
+                }
             }
             return ret;
+        }
+
+        // Outer-boundary trim check, called once per completed step.
+        // Only the outside roll boundary of the stance counts: left
+        // over-rolls past +stanceOuter, right past -stanceOuter; the
+        // inside boundary is unpredictable — during the transition both
+        // feet are near the ground and interfere. Out of band → shift
+        // the foot's trim 1° toward the band. +footCmd → -roll, so a
+        // boundary above the target takes +1. n<2 → no update.
+        private stepFootTrim(f: number, outer: number, rmin: number,
+            rmax: number, n: number, expected: number) {
+            if (n < 2) return;
+            const err = outer - expected;
+            let step = 0;
+            if (Math.abs(err) > this.trimCenterDb) {
+                step = err > 0 ? 1 : -1;
+                this.pcb.servoTrim[f] = Math.min(10, Math.max(-10,
+                    this.pcb.servoTrim[f] + step));
+                this.trimWritePending = true;
+            }
+            // CSV: foot, rmin, rmax, outer, err, step, trimL, trimR
+            debugLog("trm," + f + "," + rmin + "," + rmax + "," + outer +
+                "," + err + "," + step + "," + this.pcb.servoTrim[0] +
+                "," + this.pcb.servoTrim[2]);
         }
 
         /**
@@ -2389,11 +2439,31 @@ namespace robotPuPro {
                 tiltOffset = Math.min(this.maxRollCtrl, Math.max(0.0, this.bodyRoll * 0.8 - this.pr.walkTilt));
                 this.leftTiltOffset = tiltOffset;
                 lf = -12 * di;
-                // to do: compute 
+                // Roll range of left-leg stance — forward walk only,
+                // big turns excluded (turn lean is on knees/head).
+                if (sp > 0 && Math.abs(di) <= 0.5) {
+                    if (this.rollNL == 0) {
+                        this.rollMinL = this.rollMaxL = this.rl;
+                    } else {
+                        if (this.rl < this.rollMinL) this.rollMinL = this.rl;
+                        if (this.rl > this.rollMaxL) this.rollMaxL = this.rl;
+                    }
+                    this.rollNL++;
+                }
+                
             } else {
                 tiltOffset = Math.max(-this.maxRollCtrl, Math.min(0.0, this.bodyRoll * 0.8 + this.pr.walkTilt));
                 this.rightTiltOffset = tiltOffset;
                 lf = 12 * di;
+                if (sp > 0 && Math.abs(di) <= 0.5) {
+                    if (this.rollNR == 0) {
+                        this.rollMinR = this.rollMaxR = this.rl;
+                    } else {
+                        if (this.rl < this.rollMinR) this.rollMinR = this.rl;
+                        if (this.rl > this.rollMaxR) this.rollMaxR = this.rl;
+                    }
+                    this.rollNR++;
+                }
             }
 
             sp /= 1.0 + 0.01 * (Math.abs(this.bodyRoll) + Math.abs(this.bodyPitch)) + Math.sqrt(Math.abs(tiltOffset * 0.5));
