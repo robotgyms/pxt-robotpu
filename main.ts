@@ -203,6 +203,18 @@ namespace robotPuPro {
         serialDebugEnabled = enabled;
     }
 
+    /**
+     * Enable the per-step gait telemetry stream (19-column CSV line).
+     * Independent of setSerialDebug — use for clean data captures.
+     */
+    //% blockId=robotpu_gait_trace block="set gait trace %enabled"
+    //% subcategory="Setup"
+    //% group="Setup"
+    //% weight=88
+    export function setGaitTrace(enabled: boolean): void {
+        gaitTraceEnabled = enabled;
+    }
+
     /** Save the current servo trim values to flash storage. Saved trims are restored automatically on next boot. */
     //% blockId=robotpu_save_trim_calibration block="save servo trims"
     //% subcategory="Setup"
