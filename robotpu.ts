@@ -1796,7 +1796,6 @@ namespace robotPuPro {
             this.name = name;
             this.gst = Action.Rest;
             this.lastCmdTS = control.millis();
-            this.readConfig();
 
             // Hardware Setup
             this.sonar = new HCSR04(DigitalPin.P2, DigitalPin.P8);
