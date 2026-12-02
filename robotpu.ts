@@ -2387,11 +2387,12 @@ namespace robotPuPro {
 
             if (this.pcb.pos < sts.length / 2) { // Reference internal PCB
                 tiltOffset = Math.min(this.maxRollCtrl, Math.max(0.0, this.bodyRoll * 0.8 - this.pr.walkTilt));
-                this.lastLeftLegAngle = tiltOffset;
+                this.leftTiltOffset = tiltOffset;
                 lf = -12 * di;
+                // to do: compute 
             } else {
                 tiltOffset = Math.max(-this.maxRollCtrl, Math.min(0.0, this.bodyRoll * 0.8 + this.pr.walkTilt));
-                this.lastRightLegAngle = tiltOffset;
+                this.rightTiltOffset = tiltOffset;
                 lf = 12 * di;
             }
 
