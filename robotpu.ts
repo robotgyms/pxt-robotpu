@@ -2383,21 +2383,20 @@ namespace robotPuPro {
             let sts = sp > 0 ? forwardStates : backwardStates;
             this.balanceParam();
 
-            let leftTiltOffset = 0;
-            let rightTiltOffset = 0;
+            let tiltOffset = 0;
             let lf = 0;
 
             if (this.pcb.pos < sts.length / 2) { // Reference internal PCB
-                leftTiltOffset = Math.min(this.maxRollCtrl, Math.max(0.0, this.bodyRoll * 0.8 - this.pr.walkTilt));
+                tiltOffset = Math.min(this.maxRollCtrl, Math.max(0.0, this.bodyRoll * 0.8 - this.pr.walkTilt));
+                this.lastLeftLegAngle = tiltOffset;
                 lf = -12 * di;
             } else {
-                rightTiltOffset = Math.max(-this.maxRollCtrl, Math.min(0.0, this.bodyRoll * 0.8 + this.pr.walkTilt));
+                tiltOffset = Math.max(-this.maxRollCtrl, Math.min(0.0, this.bodyRoll * 0.8 + this.pr.walkTilt));
+                this.lastRightLegAngle = tiltOffset;
                 lf = 12 * di;
             }
 
-            let tiltOffset = leftTiltOffset + rightTiltOffset;
             sp /= 1.0 + 0.01 * (Math.abs(this.bodyRoll) + Math.abs(this.bodyPitch)) + Math.sqrt(Math.abs(tiltOffset * 0.5));
-
             const o = this.moveOffsets;
             o[0] = tiltOffset; o[1] = lf - tiltOffset; o[2] = tiltOffset;
             o[3] = -lf - tiltOffset; o[4] = -40 * di - tiltOffset;
