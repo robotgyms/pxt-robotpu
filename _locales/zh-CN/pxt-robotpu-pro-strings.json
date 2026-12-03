@@ -104,5 +104,7 @@
   "robotPuPro.watchdogRelease|block": "释放看门狗 %channel",
   "robotPuPro.startProgressWatchdog|block": "启动进度看门狗",
   "robotPuPro.gamepadConnected|block": "手柄已连接",
-  "robotPuPro.detectMusic|block": "立即检测音乐"
+  "robotPuPro.detectMusic|block": "立即检测音乐",
+  "robotPuPro.setTrimTrace|block": "设置微调遥测 %enabled",
+  "robotPuPro.setGaitShape|block": "设置步态形状 倾斜 %walkTilt 跳跃 %jumpTilt 腿 %legSize"
 }

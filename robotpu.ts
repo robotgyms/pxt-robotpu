@@ -41,6 +41,39 @@ namespace robotPuPro {
             this.boxingStates = [2, 3, 4, 5] //[8, 9, 10, 11, 12, 13];
             this.danceOkStates = [0, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 16, 17];
 
+            this.buildStateTargets();
+
+            // Mapping dictionary
+            this.stateSpeedIndices = [1, 0, 3, 4, 2, 4, 3, 2, 3, 4,
+                2, 4, 3, 2, 8, 10, 0, 0, 6, 6,
+                6, 6, 9, 7, 5, 7, 0, 11, 13, 11, 12, 14, 12];
+
+            // Control speed vectors
+            this.speedCandidates = [
+                [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],             // 0
+                [1, 1, 1, 1, 0.5, 0.5, 1, 1, 1, 1],         // 1
+                [4, 1, 1, 1, 1.2, 0.4, 2, 2, 2, 2],         // 2
+                [1, 1, 4, 1, 1.2, 0.4, 2, 2, 2, 2],         // 3
+                [1, 1, 1, 1, 1.2, 0.4, 1, 1, 1, 1],         // 4
+                [5, 1, 5, 1, 1, 5, 1, 1, 1, 1],             // 5
+                [0.55, 1, 0.55, 1, 1, 1, 1, 1, 1, 1],       // 6
+                [2, 1, 1, 1, 1, 1, 1, 1, 1, 1],             // 7
+                [5, 1, 5, 1, 1, 3, 1, 1, 1, 1],             // 8
+                [1, 1, 2, 1, 1, 1, 1, 1, 1, 1],             // 9
+                [3, 2, 3, 2, 1, 1, 1, 1, 1, 1],              // 10
+                [3, 2, 8, 8, 3, 1, 2, 2, 2, 2],         // 11
+                [8, 8, 3, 2, 3, 1, 2, 2, 2, 2],         // 12
+                [2, 1.5, 4, 2, 3, 1, 2, 2, 1, 1],         // 13
+                [4, 2, 2, 1.5, 3, 1, 2, 2, 1, 1]         // 14
+            ];
+        }
+
+        /**
+         * Recompute stateTargets from the current walkTilt / jumpTilt /
+         * legSize. Called by the constructor and by setGaitShape() when a
+         * persona retunes the gait at runtime.
+         */
+        buildStateTargets(): void {
             let w_t = this.walkTilt;
             let l_s = this.legSize;
             let j_t = this.jumpTilt;
@@ -86,29 +119,6 @@ namespace robotPuPro {
 
             ];
 
-            // Mapping dictionary
-            this.stateSpeedIndices = [1, 0, 3, 4, 2, 4, 3, 2, 3, 4,
-                2, 4, 3, 2, 8, 10, 0, 0, 6, 6,
-                6, 6, 9, 7, 5, 7, 0, 11, 13, 11, 12, 14, 12];
-
-            // Control speed vectors
-            this.speedCandidates = [
-                [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],             // 0
-                [1, 1, 1, 1, 0.5, 0.5, 1, 1, 1, 1],         // 1
-                [4, 1, 1, 1, 1.2, 0.4, 2, 2, 2, 2],         // 2
-                [1, 1, 4, 1, 1.2, 0.4, 2, 2, 2, 2],         // 3
-                [1, 1, 1, 1, 1.2, 0.4, 1, 1, 1, 1],         // 4
-                [5, 1, 5, 1, 1, 5, 1, 1, 1, 1],             // 5
-                [0.55, 1, 0.55, 1, 1, 1, 1, 1, 1, 1],       // 6
-                [2, 1, 1, 1, 1, 1, 1, 1, 1, 1],             // 7
-                [5, 1, 5, 1, 1, 3, 1, 1, 1, 1],             // 8
-                [1, 1, 2, 1, 1, 1, 1, 1, 1, 1],             // 9
-                [3, 2, 3, 2, 1, 1, 1, 1, 1, 1],              // 10
-                [3, 2, 8, 8, 3, 1, 2, 2, 2, 2],         // 11
-                [8, 8, 3, 2, 3, 1, 2, 2, 2, 2],         // 12
-                [2, 1.5, 4, 2, 3, 1, 2, 2, 1, 1],         // 13
-                [4, 2, 2, 1.5, 3, 1, 2, 2, 1, 1]         // 14
-            ];
         }
     }
 
@@ -2133,6 +2143,19 @@ namespace robotPuPro {
             for (let i = 0; i < this.pcb.dof; i++) {
                 settings.writeNumber("robotpu.trim." + i, this.pcb.servoTrim[i]);
             }
+        }
+
+        /**
+         * Retune the gait shape at runtime: walkTilt (lean amplitude),
+         * jumpTilt (foot lift amplitude) and legSize (knee bend scale).
+         * Rebuilds every pose in stateTargets; also shifts the auto-trim
+         * outer-roll target (walkTilt * stanceOuterGain).
+         */
+        public setGaitShape(walkTilt: number, jumpTilt: number, legSize: number): void {
+            this.pr.walkTilt = walkTilt;
+            this.pr.jumpTilt = jumpTilt;
+            this.pr.legSize = legSize;
+            this.pr.buildStateTargets();
         }
 
         public talk(text: string): void {

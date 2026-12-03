@@ -192,5 +192,10 @@
   "robotPuPro.watchdogRelease|param|channel": "WD_CH_* slot to disarm",
   "robotPuPro.startProgressWatchdog": "Start the progress watchdog. Runs automatically when the robot initializes; ~5 s after an armed channel stops beating, the chip resets.",
   "robotPuPro.gamepadConnected": "Returns true while gamepad commands keep arriving; goes false after ~2 s of radio silence.",
-  "robotPuPro.detectMusic": "Run music detection now — samples the microphone, updates the beat detector, and returns whether music is currently playing. The cached result is also available from `is music playing`."
+  "robotPuPro.detectMusic": "Run music detection now — samples the microphone, updates the beat detector, and returns whether music is currently playing. The cached result is also available from `is music playing`.",
+  "robotPuPro.setTrimTrace": "Enable per-step trim convergence telemetry on the serial log (CSV lines: trm,... for stance votes, wr,... for flash writes).",
+  "robotPuPro.setGaitShape": "Retune the gait shape: walkTilt is the stance lean amplitude, jumpTilt the foot-lift amplitude, legSize the knee-bend scale. Rebuilds all gait poses immediately; also shifts the servo auto-trim roll target.",
+  "robotPuPro.setGaitShape|param|walkTilt": "stance lean amplitude in deg, eg: 16",
+  "robotPuPro.setGaitShape|param|jumpTilt": "foot-lift amplitude in deg, eg: 32",
+  "robotPuPro.setGaitShape|param|legSize": "knee-bend scale in deg, eg: 45"
 }

@@ -99,5 +99,7 @@
   "robotPuPro.watchdogRelease|block": "watchdog release %channel",
   "robotPuPro.startProgressWatchdog|block": "start progress watchdog",
   "robotPuPro.gamepadConnected|block": "gamepad connected",
-  "robotPuPro.detectMusic|block": "detect music now"
+  "robotPuPro.detectMusic|block": "detect music now",
+  "robotPuPro.setTrimTrace|block": "set trim trace %enabled",
+  "robotPuPro.setGaitShape|block": "set gait shape tilt %walkTilt jump %jumpTilt leg %legSize"
 }

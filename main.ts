@@ -216,6 +216,24 @@ namespace robotPuPro {
         trimTraceEnabled = enabled;
     }
 
+    /**
+     * Retune the gait shape: walkTilt is the stance lean amplitude,
+     * jumpTilt the foot-lift amplitude, legSize the knee-bend scale.
+     * Rebuilds all gait poses immediately; also shifts the servo
+     * auto-trim roll target (walkTilt × 2).
+     * @param walkTilt stance lean amplitude in deg, eg: 16
+     * @param jumpTilt foot-lift amplitude in deg, eg: 32
+     * @param legSize knee-bend scale in deg, eg: 45
+     */
+    //% blockId=robotpu_set_gait_shape block="set gait shape tilt %walkTilt jump %jumpTilt leg %legSize"
+    //% subcategory="Setup"
+    //% group="Advanced"
+    //% walkTilt.defl=16 jumpTilt.defl=32 legSize.defl=45
+    //% weight=46
+    export function setGaitShape(walkTilt: number, jumpTilt: number, legSize: number): void {
+        ensureRobot().setGaitShape(walkTilt, jumpTilt, legSize);
+    }
+
     /** Save the current servo trim values to flash storage. Saved trims are restored automatically on next boot. */
     //% blockId=robotpu_save_trim_calibration block="save servo trims"
     //% subcategory="Setup"

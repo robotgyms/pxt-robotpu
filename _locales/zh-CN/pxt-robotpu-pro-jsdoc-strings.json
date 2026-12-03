@@ -194,5 +194,10 @@
   "robotPuPro.watchdogRelease|param|channel": "要停用的 WD_CH_* 槽位",
   "robotPuPro.startProgressWatchdog": "启动进度看门狗。机器人初始化时自动运行；已启用通道停止心跳约 5 秒后，芯片复位。",
   "robotPuPro.gamepadConnected": "手柄命令持续到达时返回 true；无线静默约 2 秒后变为 false。",
-  "robotPuPro.detectMusic": "立即运行音乐检测——采样麦克风、更新节拍检测器，并返回当前是否在播放音乐。缓存结果也可通过“正在播放音乐”积木读取。"
+  "robotPuPro.detectMusic": "立即运行音乐检测——采样麦克风、更新节拍检测器，并返回当前是否在播放音乐。缓存结果也可通过“正在播放音乐”积木读取。",
+  "robotPuPro.setTrimTrace": "在串口输出每步微调收敛遥测（CSV 行：trm,... 为支撑投票，wr,... 为写入闪存）。",
+  "robotPuPro.setGaitShape": "运行时调整步态形状：walkTilt 为支撑倾斜幅度，jumpTilt 为抬脚幅度，legSize 为屈膝缩放。立即重建全部步态姿态；同时移动舵机自动校准的侧倾目标。",
+  "robotPuPro.setGaitShape|param|walkTilt": "支撑倾斜幅度（度），例如：16",
+  "robotPuPro.setGaitShape|param|jumpTilt": "抬脚幅度（度），例如：32",
+  "robotPuPro.setGaitShape|param|legSize": "屈膝缩放（度），例如：45"
 }
