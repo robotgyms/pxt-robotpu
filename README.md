@@ -34,6 +34,26 @@ More about PU: [robotgyms.com/pu](https://robotgyms.com/pu) · [YouTube](https:/
 - **Grows with the learner**: from first blocks to SLAM navigation, PID control, AI-camera projects, and multi-robot coordination
 - **Open-source** with community resources
 
+## Features at a glance
+
+| Feature | What it does | Blocks |
+| --- | --- | --- |
+| Walk / turn / side-step | Balanced gait with speed and steering control | `walk`, `sideStep`, `startAndWait` |
+| Compass walk | Walk a heading using odometry + IMU | `walkByCompass` |
+| Auto-pilot | Sonar obstacle avoidance and exploration | `explore`, `setExploreSpeedGain`, `setExploreTurnGain` |
+| Skate | Alternate balanced gait | `skate`, `setWalkMode` |
+| Dance | Beat-reactive dance routines | `dance`, `setDanceSpeed` |
+| Jump / kick / scream | Dynamic actions and reactions | `jump`, `kick`, `laugh`, `cry`, `scream`, `funny` |
+| Talk / sing / morse | Speech and melodies through the amplifier | `talk`, `sing`, `composeSong`, `morseText`, `greet` |
+| Music detection | Beat tracking, tempo, loudness gate | `isMusic`, `musicTempo`, `musicBeat`, `detectMusic` |
+| Eye emotion | Blinking; eyes pulse on music transients in rest | `leftEyeBright`, `rightEyeBright`, `ledLevel` |
+| Rest / sleep mood | Idle sway, sit, stand, fall recovery | `rest`, `sit`, `stand` |
+| Gamepad remote | Joystick drive, tilt head control | `connectToGamepad`, `gamepadConnected` |
+| Manual servo calibration | Trim mode via gamepad + persisted trims | `setServoTrim`, `toggleServoTrim`, `saveServoTrimCalibration` |
+| Auto foot calibration | Self-corrects foot trims while walking | internal — no block needed |
+| Sensors | Sonar, IMU tilt, odometry, battery, servo state | `sonarDistanceCm`, `bodyRoll`, `locationArray`, `batteryLevel` |
+| Safety | Freeze watchdog, dead-man stop, fall detection | internal — automatic |
+
 ## Overview (for developers)
 
 This repository is a MakeCode extension for micro:bit (**V2 only** — micro:bit V1 displays error code 927) that exposes Robot PU's high-level behaviors so learners can build interactive projects in MakeCode. The software was ported from the [Python version](https://github.com/NovaSeq/RobotPu.git).
