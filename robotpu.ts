@@ -1789,8 +1789,10 @@ namespace robotPuPro {
         private rollMaxR: number = 0;
         private rollNR: number = 0;
         private trimCenterDb: number = 4.0;      // deg band around the target
-        private stanceOuterGain: number = 2.0;   // healthy outer roll boundary
-                                                 // = walkTilt * gain (= ±32 deg)
+        private stanceOuterGain: number = 1.875; // healthy outer roll boundary
+                                                 // = walkTilt * gain (= ±30 deg)
+                                                 // CogniCap on top narrows the reachable
+                                                 // roll envelope — ±32 was unreachable.
         // Confidence: a trim step commits only after TRIM_VOTES
         // consecutive out-of-band steps in the same direction — a single
         // noisy stance can't move the trim.
