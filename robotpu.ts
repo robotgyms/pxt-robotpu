@@ -549,6 +549,46 @@ namespace robotPuPro {
         i2cBusy = false;
     }
 
+    // Dual declarations for the pupro::* C++ natives. shims.d.ts declares
+    // them body-less, so the simulator would emit pxsim.pupro.* calls that
+    // don't exist and crash (e.g. "Cannot read properties of undefined").
+    // Re-declaring them here with bodies makes pxt use the body in the
+    // simulator (shim dummy) and link the native on hardware — same trick
+    // pxt's own asm extensions (ws2812b) use. Shadows the global pupro
+    // namespace inside robotPuPro, so the call sites below are unchanged.
+    export namespace pupro {
+        //% repeated.defl=0 shim=pupro::i2cWriteBuffer
+        export function i2cWriteBuffer(address: int32, buf: Buffer, repeated?: boolean): int32 {
+            pins.i2cWriteBuffer(address, buf, repeated || false);
+            return 0;
+        }
+
+        //% repeated.defl=0 shim=pupro::i2cReadBuffer
+        export function i2cReadBuffer(address: int32, size: int32, repeated?: boolean): Buffer {
+            return pins.i2cReadBuffer(address, size, repeated || false);
+        }
+
+        //% shim=pupro::wdFeed
+        export function wdFeed(): void {
+            control.dmesg("wdFeed: simulator no-op");
+        }
+
+        //% shim=pupro::wdStart
+        export function wdStart(): void {
+            control.dmesg("wdStart: simulator no-op");
+        }
+
+        //% shim=pupro::wdBeat
+        export function wdBeat(channel: int32): void {
+            return;
+        }
+
+        //% shim=pupro::wdRelease
+        export function wdRelease(channel: int32): void {
+            return;
+        }
+    }
+
     /**
      * Perform one I2C transaction on the shared robot bus, serialized
      * against other fibers. Optionally writes tx (omit for a pure read),
@@ -1739,9 +1779,8 @@ namespace robotPuPro {
         private rollMaxR: number = 0;
         private rollNR: number = 0;
         private trimCenterDb: number = 4.0;      // deg band around the target
-        private stanceOuterGain: number = 1.75;  // healthy outer roll boundary
-                                                 // = walkTilt * gain (telemetry:
-                                                 // L med +27.8, R med -31.9)
+        private stanceOuterGain: number = 2.0;   // healthy outer roll boundary
+                                                 // = walkTilt * gain (= ±32 deg)
         // Confidence: a trim step commits only after TRIM_VOTES
         // consecutive out-of-band steps in the same direction — a single
         // noisy stance can't move the trim.
