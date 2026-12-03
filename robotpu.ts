@@ -22,7 +22,7 @@ namespace robotPuPro {
 
         constructor() {
             this.walkTilt = 16;
-            this.jumpTilt = 34;
+            this.jumpTilt = 32;
             this.legSize = 45;
             this.dof = 10;
 
@@ -49,12 +49,12 @@ namespace robotPuPro {
             // 10 DOF. servo index:
             // left foot, left leg, right foot, right leg, head yaw, head pitch, left shoulder, right shoulder, left arm, right arm
             this.stateTargets = [
-                [90, 90, 90, 90, 90, 90, 90, 90, 90, 90],                  // 0: stand
+                [90, 90, 90, 90, 90, 90, 90, 90, 90, 90],                     // 0: stand
                 [10, 150, 170, 30, 40, 125, 90, 90, 90, 90],               // 1: duck
                 [90 - w_t, 90 + 35, 90 - j_t, 90 + 30, 90 - l_s - 8, 90, 90 - l_s, 90 - l_s, 90, 90], // 2: walk1
-                [89, 90 + l_s, 95, 90 + l_s, 90 - l_s - 8, 90, 90 - l_s, 90 - l_s, 90 - l_s, 90 + l_s],           // 3: w2
+                [85, 90 + l_s, 90, 90 + l_s, 90 - l_s - 8, 90, 90 - l_s, 90 - l_s, 90 - l_s, 90 + l_s],           // 3: w2
                 [90 + j_t, 90 - 30, 90 + w_t, 90 - 35, 90 + l_s + 8, 90, 90 + l_s, 90 + l_s, 90, 90], // 4: w3
-                [85, 90 - l_s, 91, 90 - l_s, 90 + l_s + 8, 90, 90 + l_s, 90 + l_s, 90 - l_s, 90 + l_s],           // 5: w4
+                [90, 90 - l_s, 95, 90 - l_s, 90 + l_s + 8, 90, 90 + l_s, 90 + l_s, 90 - l_s, 90 + l_s],           // 5: w4
                 [90 - w_t, 90 - 25, 90 - j_t, 90 - 45, 90 + l_s, 90, 90 + l_s, 90 + l_s, 90, 90],     // 6: w5
                 [90 + j_t, 90 + 45, 90 + w_t, 90 + 25, 90 - l_s, 90, 90 - l_s, 90 - l_s, 90, 90],     // 7: w6
                 [90 - w_t, 90 + 35, 90 - j_t, 90 + 30, 90 - l_s - 8, 90, 90, 90, 90, 90], // 8: boxing 1
