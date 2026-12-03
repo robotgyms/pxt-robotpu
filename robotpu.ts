@@ -1799,11 +1799,37 @@ namespace robotPuPro {
         private trimVoteL: number = 0;
         private trimVoteR: number = 0;
         private readonly TRIM_VOTES: number = 3;
+        // Votes use the MEDIAN of the last few outer boundaries per foot —
+        // the raw boundary has a heavy tail (a wobble stance reads 8-16 deg
+        // deep) and consistent tail stances would ratchet trims to the clamp
+        // while the typical stance sits in-band.
+        private outerHistL: number[] = [];
+        private outerHistR: number[] = [];
+        private readonly OUTER_HIST: number = 5;
         private trimWritePending: boolean = false;
         private lastWriteTick: number = 0;
         private lastWrittenTrim0: number = 0;
         private lastWrittenTrim2: number = 0;
         private readonly WRITE_MIN_DRIFT: number = 2.0;  // deg net drift to persist
+
+        // Adaptive gait shape: the mean counter-lean (left/rightTiltOffset)
+        // per stance tells us the body rolls past the commanded lean —
+        // e.g. CogniCap mounted as a hat raises the CoG. Once the servo
+        // trims have settled, walkTilt/jumpTilt step down 1 deg at a time;
+        // they creep back toward the persona base when the offsets vanish.
+        private tiltOffAccL: number = 0;
+        private tiltOffAccR: number = 0;
+        private meanOffL: number = 0;
+        private meanOffR: number = 0;
+        private lastStepMeasured: boolean = false;    // this step produced boundary evidence
+        private trimSettled: number = 0;              // consecutive measured in-band steps
+        private offHist: number[] = [];               // last few per-step max |offset|s
+        private readonly OFF_HIST: number = 3;        // median of these drives the decision
+        private baseWalkTilt: number = 16;            // creep-back target (setGaitShape sets it)
+        private baseJumpTilt: number = 32;
+        private readonly GAIT_SETTLE: number = 10;    // no-commit steps before adjusting
+        private readonly GAIT_DB: number = 3.0;       // mean offset (deg) = over-roll
+        private readonly GAIT_RECOVER: number = 1.0;  // both sides below → creep back
 
         /** Current exploration direction bias (-1.0 to 1.0) */
         private exploreDirection: number = 0.0;
@@ -2157,6 +2183,10 @@ namespace robotPuPro {
             this.pr.walkTilt = walkTilt;
             this.pr.jumpTilt = jumpTilt;
             this.pr.legSize = legSize;
+            // The persona-set values become the creep-back base for the
+            // adaptive gait loop — cap off means return to this shape.
+            this.baseWalkTilt = walkTilt;
+            this.baseJumpTilt = jumpTilt;
             this.pr.buildStateTargets();
         }
 
@@ -2410,14 +2440,20 @@ namespace robotPuPro {
                     this.odom.leftStep(this.pcb.servoTarget[1] - this.lastLeftLegAngle);
                     this.lastLeftLegAngle = this.pcb.servoTarget[1];
                     this.lastRightLegAngle = this.pcb.servoTarget[3];
-                    this.stepFootTrim(0, this.rollMaxL, this.rollMinL, this.rollMaxL, this.rollNL, this.pr.walkTilt * this.stanceOuterGain);
+                    this.lastStepMeasured = this.rollNL >= 2;
+                    this.meanOffL = this.rollNL > 0 ? this.tiltOffAccL / this.rollNL : 0;
+                    this.stepFootTrim(0, this.rollMaxL, this.rollMinL, this.rollMaxL, this.rollNL, this.pr.walkTilt * this.stanceOuterGain, this.meanOffL);
                     this.rollNL = 0;
+                    this.tiltOffAccL = 0;
                 } else if (this.pcb.lastPos == 3) { // update right step odometry
                     this.odom.rightStep(this.pcb.servoTarget[3] - this.lastRightLegAngle);
                     this.lastLeftLegAngle = this.pcb.servoTarget[1];
                     this.lastRightLegAngle = this.pcb.servoTarget[3];
-                    this.stepFootTrim(2, this.rollMinR, this.rollMinR, this.rollMaxR, this.rollNR, -this.pr.walkTilt * this.stanceOuterGain);
+                    this.lastStepMeasured = this.rollNR >= 2;
+                    this.meanOffR = this.rollNR > 0 ? this.tiltOffAccR / this.rollNR : 0;
+                    this.stepFootTrim(2, this.rollMinR, this.rollMinR, this.rollMaxR, this.rollNR, -this.pr.walkTilt * this.stanceOuterGain, this.meanOffR);
                     this.rollNR = 0;
+                    this.tiltOffAccR = 0;
                 }
                 this.odom.pedometer += 1;
                 // Persist trims at a step boundary — only when net drift
@@ -2435,8 +2471,57 @@ namespace robotPuPro {
                     trmLog("wr," + this.lastWriteTick + "," +
                         this.pcb.servoTrim[0] + "," + this.pcb.servoTrim[2]);
                 }
+                this.adjustGaitShape();
             }
             return ret;
+        }
+
+        // Adaptive gait shape — runs once per completed step, but only
+        // after the trim loop has been quiet for GAIT_SETTLE steps (high
+        // confidence the servo trims are parked). A persistently large
+        // mean counter-lean offset means the body rolls past the
+        // commanded lean (e.g. CogniCap as a hat raises the CoG): demand
+        // less lean by stepping walkTilt/jumpTilt down 1 deg at a time.
+        // When the offsets vanish, creep back toward the persona base —
+        // the system finds an equilibrium walkTilt for each head load.
+        private adjustGaitShape(): void {
+            // Convergence = GAIT_SETTLE consecutive *measured* steps with
+            // no pending vote and no commit: the trim loop has genuinely
+            // parked, not merely gone quiet for lack of evidence.
+            if (!this.lastStepMeasured) return;
+            if (this.trimVoteL != 0 || this.trimVoteR != 0) {
+                this.trimSettled = 0;
+                return;
+            }
+            this.trimSettled++;
+            if (this.trimSettled < this.GAIT_SETTLE) return;
+            // Over-roll shows as +offset on the left stance but −offset on
+            // the right stance (tiltOffset formula mirrors) — magnitude is
+            // the signal on both sides. Use the median of the last few
+            // measured steps: a single wobble stance can't fire an adjust.
+            const maxOff = Math.max(Math.abs(this.meanOffL), Math.abs(this.meanOffR));
+            this.offHist.push(maxOff);
+            if (this.offHist.length > this.OFF_HIST) this.offHist.shift();
+            const s = this.offHist.slice(0);
+            s.sort((a, b) => a - b);
+            const medOff = s[Math.floor(s.length / 2)];
+            const minW = Math.max(10, this.baseWalkTilt - 4);
+            const minJ = Math.max(24, this.baseJumpTilt - 4);
+            if (medOff > this.GAIT_DB) {
+                if (this.pr.walkTilt <= minW && this.pr.jumpTilt <= minJ) return;
+                this.pr.walkTilt = Math.max(minW, this.pr.walkTilt - 1);
+                this.pr.jumpTilt = Math.max(minJ, this.pr.jumpTilt - 1);
+            } else if (medOff < this.GAIT_RECOVER &&
+                (this.pr.walkTilt < this.baseWalkTilt || this.pr.jumpTilt < this.baseJumpTilt)) {
+                this.pr.walkTilt = Math.min(this.baseWalkTilt, this.pr.walkTilt + 1);
+                this.pr.jumpTilt = Math.min(this.baseJumpTilt, this.pr.jumpTilt + 1);
+            } else {
+                return;
+            }
+            this.pr.buildStateTargets();
+            this.trimSettled = 0;
+            trmLog("gaj," + this.pr.walkTilt + "," + this.pr.jumpTilt + "," +
+                this.meanOffL + "," + this.meanOffR + "," + medOff);
         }
 
         // Outer-boundary trim check, called once per completed step.
@@ -2447,9 +2532,15 @@ namespace robotPuPro {
         // the foot's trim 1° toward the band. +footCmd → -roll, so a
         // boundary above the target takes +1. n<2 → no update.
         private stepFootTrim(f: number, outer: number, rmin: number,
-            rmax: number, n: number, expected: number) {
+            rmax: number, n: number, expected: number, off: number) {
             if (n < 2) return;
-            const err = outer - expected;
+            const hist = f == 0 ? this.outerHistL : this.outerHistR;
+            hist.push(outer);
+            if (hist.length > this.OUTER_HIST) hist.shift();
+            const s = hist.slice(0);
+            s.sort((a, b) => a - b);
+            const med = s[Math.floor(s.length / 2)];
+            const err = med - expected;
             // Confidence: accumulate consecutive out-of-band votes in one
             // direction; in-band or a direction flip resets the count.
             let votes = f == 0 ? this.trimVoteL : this.trimVoteR;
@@ -2466,13 +2557,17 @@ namespace robotPuPro {
                 this.pcb.servoTrim[f] = Math.min(10, Math.max(-10,
                     this.pcb.servoTrim[f] + step));
                 this.trimWritePending = true;
+                this.trimSettled = 0;   // trim still moving — not confident yet
                 votes = 0;   // evidence consumed — next step re-earns it
             }
             if (f == 0) this.trimVoteL = votes; else this.trimVoteR = votes;
-            // CSV: foot, rmin, rmax, outer, err, step, trimL, trimR, votes
+            // CSV: foot, rmin, rmax, outer, err, step, trimL, trimR, votes,
+            //      meanOff (this stance's counter-lean), settled, walkTilt,
+            //      med (median outer — the voted boundary)
             trmLog("trm," + f + "," + rmin + "," + rmax + "," + outer +
                 "," + err + "," + step + "," + this.pcb.servoTrim[0] +
-                "," + this.pcb.servoTrim[2] + "," + confVotes);
+                "," + this.pcb.servoTrim[2] + "," + confVotes + "," +
+                off + "," + this.trimSettled + "," + this.pr.walkTilt + "," + med);
         }
 
         /**
@@ -2546,9 +2641,11 @@ namespace robotPuPro {
                 if (sp > 0 && Math.abs(di) <= 0.5) {
                     if (this.rollNL == 0) {
                         this.rollMinL = this.rollMaxL = this.rl;
+                        this.tiltOffAccL = tiltOffset;
                     } else {
                         if (this.rl < this.rollMinL) this.rollMinL = this.rl;
                         if (this.rl > this.rollMaxL) this.rollMaxL = this.rl;
+                        this.tiltOffAccL += tiltOffset;
                     }
                     this.rollNL++;
                 }
@@ -2560,9 +2657,11 @@ namespace robotPuPro {
                 if (sp > 0 && Math.abs(di) <= 0.5) {
                     if (this.rollNR == 0) {
                         this.rollMinR = this.rollMaxR = this.rl;
+                        this.tiltOffAccR = tiltOffset;
                     } else {
                         if (this.rl < this.rollMinR) this.rollMinR = this.rl;
                         if (this.rl > this.rollMaxR) this.rollMaxR = this.rl;
+                        this.tiltOffAccR += tiltOffset;
                     }
                     this.rollNR++;
                 }
