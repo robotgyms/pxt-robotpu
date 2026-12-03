@@ -568,13 +568,13 @@ namespace robotPuPro {
     // namespace inside robotPuPro, so the call sites below are unchanged.
     export namespace pupro {
         //% repeated.defl=0 shim=pupro::i2cWriteBuffer
-        export function i2cWriteBuffer(address: int32, buf: Buffer, repeated?: boolean): int32 {
+        export function i2cWriteBuffer(address: number, buf: Buffer, repeated?: boolean): number {
             pins.i2cWriteBuffer(address, buf, repeated || false);
             return 0;
         }
 
         //% repeated.defl=0 shim=pupro::i2cReadBuffer
-        export function i2cReadBuffer(address: int32, size: int32, repeated?: boolean): Buffer {
+        export function i2cReadBuffer(address: number, size: number, repeated?: boolean): Buffer {
             return pins.i2cReadBuffer(address, size, repeated || false);
         }
 
@@ -589,12 +589,12 @@ namespace robotPuPro {
         }
 
         //% shim=pupro::wdBeat
-        export function wdBeat(channel: int32): void {
+        export function wdBeat(channel: number): void {
             return;
         }
 
         //% shim=pupro::wdRelease
-        export function wdRelease(channel: int32): void {
+        export function wdRelease(channel: number): void {
             return;
         }
     }
