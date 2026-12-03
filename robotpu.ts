@@ -516,9 +516,16 @@ namespace robotPuPro {
     // All extension prints go through debugLog, off unless enabled.
     // Flipped by the setSerialDebug block in main.ts.
     export let serialDebugEnabled = false;
+    // Per-step trim convergence telemetry (trm CSV rows) — independent
+    // of serialDebug. Flipped by the setTrimTrace block in main.ts.
+    export let trimTraceEnabled = false;
 
     function debugLog(msg: string): void {
         if (serialDebugEnabled) serial.writeLine(msg);
+    }
+
+    function trmLog(msg: string): void {
+        if (trimTraceEnabled) serial.writeLine(msg);
     }
 
     function i2cLock(): void {
@@ -2368,7 +2375,7 @@ namespace robotPuPro {
                 this.trimWritePending = true;
             }
             // CSV: foot, rmin, rmax, outer, err, step, trimL, trimR
-            debugLog("trm," + f + "," + rmin + "," + rmax + "," + outer +
+            trmLog("trm," + f + "," + rmin + "," + rmax + "," + outer +
                 "," + err + "," + step + "," + this.pcb.servoTrim[0] +
                 "," + this.pcb.servoTrim[2]);
         }

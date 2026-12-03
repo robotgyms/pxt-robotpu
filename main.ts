@@ -203,6 +203,19 @@ namespace robotPuPro {
         serialDebugEnabled = enabled;
     }
 
+    /**
+     * Enable per-step trim convergence telemetry (trm CSV rows).
+     * Independent of setSerialDebug — use for trim tuning captures.
+     */
+    //% blockId=robotpu_trim_trace block="set trim trace %enabled"
+    //% subcategory="Setup"
+    //% group="Advanced"
+    //% enabled.defl=true
+    //% weight=47
+    export function setTrimTrace(enabled: boolean): void {
+        trimTraceEnabled = enabled;
+    }
+
     /** Save the current servo trim values to flash storage. Saved trims are restored automatically on next boot. */
     //% blockId=robotpu_save_trim_calibration block="save servo trims"
     //% subcategory="Setup"
