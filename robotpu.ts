@@ -1738,11 +1738,21 @@ namespace robotPuPro {
         private rollMinR: number = 0;
         private rollMaxR: number = 0;
         private rollNR: number = 0;
-        private trimCenterDb: number = 4.0;      // deg band around stanceOuter
-        private stanceOuter: number = 28.0;      // healthy outer roll boundary
-                                                 // (deg lean at stance peak)
+        private trimCenterDb: number = 4.0;      // deg band around the target
+        private stanceOuterGain: number = 1.75;  // healthy outer roll boundary
+                                                 // = walkTilt * gain (telemetry:
+                                                 // L med +27.8, R med -31.9)
+        // Confidence: a trim step commits only after TRIM_VOTES
+        // consecutive out-of-band steps in the same direction — a single
+        // noisy stance can't move the trim.
+        private trimVoteL: number = 0;
+        private trimVoteR: number = 0;
+        private readonly TRIM_VOTES: number = 3;
         private trimWritePending: boolean = false;
         private lastWriteTick: number = 0;
+        private lastWrittenTrim0: number = 0;
+        private lastWrittenTrim2: number = 0;
+        private readonly WRITE_MIN_DRIFT: number = 2.0;  // deg net drift to persist
 
         /** Current exploration direction bias (-1.0 to 1.0) */
         private exploreDirection: number = 0.0;
@@ -2074,6 +2084,8 @@ namespace robotPuPro {
                     this.pcb.servoTrim[i] = v;
                 }
             }
+            this.lastWrittenTrim0 = this.pcb.servoTrim[0];
+            this.lastWrittenTrim2 = this.pcb.servoTrim[2];
         }
 
         public writeConfig(): void {
@@ -2334,23 +2346,30 @@ namespace robotPuPro {
                     this.odom.leftStep(this.pcb.servoTarget[1] - this.lastLeftLegAngle);
                     this.lastLeftLegAngle = this.pcb.servoTarget[1];
                     this.lastRightLegAngle = this.pcb.servoTarget[3];
-                    this.stepFootTrim(0, this.rollMaxL, this.rollMinL, this.rollMaxL, this.rollNL, this.stanceOuter);
+                    this.stepFootTrim(0, this.rollMaxL, this.rollMinL, this.rollMaxL, this.rollNL, this.pr.walkTilt * this.stanceOuterGain);
                     this.rollNL = 0;
                 } else if (this.pcb.lastPos == 3) { // update right step odometry
                     this.odom.rightStep(this.pcb.servoTarget[3] - this.lastRightLegAngle);
                     this.lastLeftLegAngle = this.pcb.servoTarget[1];
                     this.lastRightLegAngle = this.pcb.servoTarget[3];
-                    this.stepFootTrim(2, this.rollMinR, this.rollMinR, this.rollMaxR, this.rollNR, -this.stanceOuter);
+                    this.stepFootTrim(2, this.rollMinR, this.rollMinR, this.rollMaxR, this.rollNR, -this.pr.walkTilt * this.stanceOuterGain);
                     this.rollNR = 0;
                 }
                 this.odom.pedometer += 1;
-                // Persist trims at a step boundary — write spacing
-                // protects flash wear.
+                // Persist trims at a step boundary — only when net drift
+                // since the last save reaches WRITE_MIN_DRIFT, and with
+                // spacing to protect flash wear.
                 if (this.trimWritePending &&
-                    control.millis() - this.lastWriteTick > 30000) {
+                    control.millis() - this.lastWriteTick > 30000 &&
+                    (Math.abs(this.pcb.servoTrim[0] - this.lastWrittenTrim0) >= this.WRITE_MIN_DRIFT ||
+                        Math.abs(this.pcb.servoTrim[2] - this.lastWrittenTrim2) >= this.WRITE_MIN_DRIFT)) {
                     this.trimWritePending = false;
                     this.lastWriteTick = control.millis();
                     this.writeConfig();
+                    this.lastWrittenTrim0 = this.pcb.servoTrim[0];
+                    this.lastWrittenTrim2 = this.pcb.servoTrim[2];
+                    trmLog("wr," + this.lastWriteTick + "," +
+                        this.pcb.servoTrim[0] + "," + this.pcb.servoTrim[2]);
                 }
             }
             return ret;
@@ -2367,17 +2386,29 @@ namespace robotPuPro {
             rmax: number, n: number, expected: number) {
             if (n < 2) return;
             const err = outer - expected;
+            // Confidence: accumulate consecutive out-of-band votes in one
+            // direction; in-band or a direction flip resets the count.
+            let votes = f == 0 ? this.trimVoteL : this.trimVoteR;
+            if (Math.abs(err) <= this.trimCenterDb) {
+                votes = 0;
+            } else {
+                const v = err > 0 ? 1 : -1;
+                votes = (votes != 0 && (votes > 0) == (v > 0)) ? votes + v : v;
+            }
             let step = 0;
-            if (Math.abs(err) > this.trimCenterDb) {
-                step = err > 0 ? 1 : -1;
+            const confVotes = votes;
+            if (Math.abs(votes) >= this.TRIM_VOTES) {
+                step = votes > 0 ? 1 : -1;
                 this.pcb.servoTrim[f] = Math.min(10, Math.max(-10,
                     this.pcb.servoTrim[f] + step));
                 this.trimWritePending = true;
+                votes = 0;   // evidence consumed — next step re-earns it
             }
-            // CSV: foot, rmin, rmax, outer, err, step, trimL, trimR
+            if (f == 0) this.trimVoteL = votes; else this.trimVoteR = votes;
+            // CSV: foot, rmin, rmax, outer, err, step, trimL, trimR, votes
             trmLog("trm," + f + "," + rmin + "," + rmax + "," + outer +
                 "," + err + "," + step + "," + this.pcb.servoTrim[0] +
-                "," + this.pcb.servoTrim[2]);
+                "," + this.pcb.servoTrim[2] + "," + confVotes);
         }
 
         /**
