@@ -51,6 +51,14 @@ static void wdtFeeder(void *) {
     }
 }
 
+// Reboot-reason marker: POWER.GPREGRET survives a soft reset, so the next
+// boot can read why the chip reset. Codes: 0 = clean, 1 = cap poll stall,
+// 2 = cap wedged handlers, 128+channel = progress-WD channel silence,
+// 144 = boot-grace timeout.
+static void markReset(uint32_t code) {
+    NRF_POWER->GPREGRET = code;
+}
+
 // Resets the chip when an armed channel parks, or when nothing ever
 // beats within the boot grace window (a parked boot fiber).
 static void watcher(void *) {
@@ -58,11 +66,15 @@ static void watcher(void *) {
         fiber_sleep(250);
         uint32_t now = system_timer_current_time();
         for (int i = 0; i < PUWD_CHANNELS; i++) {
-            if ((armed & (1 << i)) && now - beats[i] > PUWD_STALL_MS)
+            if ((armed & (1 << i)) && now - beats[i] > PUWD_STALL_MS) {
+                markReset(0x80 + i);
                 target_reset();
+            }
         }
-        if (!everBeat && now - startedAt > PUWD_BOOT_GRACE_MS)
+        if (!everBeat && now - startedAt > PUWD_BOOT_GRACE_MS) {
+            markReset(0x90);
             target_reset();
+        }
     }
 }
 
@@ -161,6 +173,26 @@ void wdBeat(int channel) {
 void wdRelease(int channel) {
     if (channel >= 0 && channel < PUWD_CHANNELS)
         armed &= ~(1 << channel);
+}
+
+/**
+ * Mark the reboot reason — for TS-level reset paths (cap poll stall,
+ * wedged handlers) so they identify themselves like the watcher does.
+ */
+//%
+void rebootMark(int code) {
+    markReset((uint32_t)code);
+}
+
+/**
+ * Read and clear the reboot reason from the previous reset.
+ * 0 = clean boot / power cycle.
+ */
+//%
+int rebootReason() {
+    int r = (int)(NRF_POWER->GPREGRET & 0xFF);
+    NRF_POWER->GPREGRET = 0;
+    return r;
 }
 
 }

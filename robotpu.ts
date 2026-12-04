@@ -597,6 +597,16 @@ namespace robotPuPro {
         export function wdRelease(channel: number): void {
             return;
         }
+
+        //% shim=pupro::rebootMark
+        export function rebootMark(code: number): void {
+            return;
+        }
+
+        //% shim=pupro::rebootReason
+        export function rebootReason(): number {
+            return 0;
+        }
     }
 
     /**
@@ -688,6 +698,24 @@ namespace robotPuPro {
     //% weight=48
     export function watchdogRelease(channel: number): void {
         pupro.wdRelease(channel);
+    }
+
+    /**
+     * Mark why the chip is about to reset — stored in POWER.GPREGRET, which
+     * survives the soft reset. Codes: 1 = cap poll stall, 2 = cap wedged
+     * handlers, 128+channel = progress-WD silence, 144 = boot-grace timeout.
+     * @param code reason code to persist
+     */
+    export function markRebootReason(code: number): void {
+        pupro.rebootMark(code);
+    }
+
+    /**
+     * Read and clear the previous reset's reason code. 0 = clean boot.
+     * Call once at boot (before any other mark) to surface it.
+     */
+    export function rebootReason(): number {
+        return pupro.rebootReason();
     }
 
     /**

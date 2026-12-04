@@ -44,6 +44,12 @@ declare namespace pupro {
      */
     //% shim=pupro::wdRelease
     function wdRelease(channel: int32): void;
+
+    //% shim=pupro::rebootMark
+    function rebootMark(code: int32): void;
+
+    //% shim=pupro::rebootReason
+    function rebootReason(): int32;
 }
 
 // Auto-generated. Do not edit. Really.
