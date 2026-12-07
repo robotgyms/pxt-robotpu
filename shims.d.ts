@@ -45,9 +45,17 @@ declare namespace pupro {
     //% shim=pupro::wdRelease
     function wdRelease(channel: int32): void;
 
+    /**
+     * Mark the reboot reason — for TS-level reset paths (cap poll stall,
+     * wedged handlers) so they identify themselves like the watcher does.
+     */
     //% shim=pupro::rebootMark
     function rebootMark(code: int32): void;
 
+    /**
+     * Read and clear the reboot reason from the previous reset.
+     * 0 = clean boot / power cycle.
+     */
     //% shim=pupro::rebootReason
     function rebootReason(): int32;
 }

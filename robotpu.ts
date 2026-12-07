@@ -52,8 +52,8 @@ namespace robotPuPro {
             this.speedCandidates = [
                 [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],             // 0
                 [1, 1, 1, 1, 0.5, 0.5, 1, 1, 1, 1],         // 1
-                [4, 1, 1, 1, 0.8, 0.5, 1, 1, 1, 1],         // 2
-                [1, 1, 4, 1, 0.8, 0.5, 1, 1, 1, 1],         // 3
+                [3, 1, 1, 1, 0.8, 0.5, 1, 1, 1, 1],         // 2
+                [1, 1, 3, 1, 0.8, 0.5, 1, 1, 1, 1],         // 3
                 [1, 1, 1, 1, 0.8, 0.5, 1, 1, 1, 1],         // 4
                 [5, 1, 5, 1, 1, 5, 1, 1, 1, 1],             // 5
                 [0.55, 1, 0.55, 1, 1, 1, 1, 1, 1, 1],       // 6
@@ -1759,6 +1759,8 @@ namespace robotPuPro {
         private alertLevel: number = 10;
         private alertScale: number = 0.9;
         public musicActive: boolean = false;
+        private musicBeats: number = 0;       // consecutive on-tempo beat intervals
+        private lastMusicBeatTs: number = 0;
         private restState: number = 26;
         private restStateArr: number[] = [26];   // 1-elem wrapper for restState, reused by rest()
         private restOffsets: number[] = [0, 0, 0, 0, 0, 0];  // scratch for rest()
@@ -1795,8 +1797,8 @@ namespace robotPuPro {
             16: [17, 16, 17, 16, 17]      // Rocking motion
         };
 
-        private danceSpeed: number = 2.0;           // Dance speed multiplier
-        private danceSpeedTarget: number = 4;     // User-set dance speed limit
+        private danceSpeed: number = 3.0;           // Dance speed multiplier
+        private danceSpeedTarget: number = 5;     // User-set dance speed limit
         private ledLevelValue: number = 0;       // VU-meter style smoothed level for eye LEDs
         private lastLowBeat: number = 0;       // Timestamp of last low beat
         private lastHighBeat: number = 0;      // Timestamp of last high beat
@@ -1816,9 +1818,9 @@ namespace robotPuPro {
         private rollMinR: number = 0;
         private rollMaxR: number = 0;
         private rollNR: number = 0;
-        private trimCenterDb: number = 4.0;      // deg band around the target
-        private stanceOuterGain: number = 1.875; // healthy outer roll boundary
-                                                 // = walkTilt * gain (= ±30 deg)
+        private trimCenterDb: number = 3.0;      // deg band around the target
+        private stanceOuterGain: number = 1.9375; // healthy outer roll boundary
+                                                 // = walkTilt * gain (= ±31 deg)
                                                  // CogniCap on top narrows the reachable
                                                  // roll envelope — ±32 was unreachable.
         // Confidence: a trim step commits only after TRIM_VOTES
@@ -2043,14 +2045,33 @@ namespace robotPuPro {
         public detectMusic(ts?: number, loud?: number): boolean {
             if (ts == undefined) ts = control.millis();
             if (loud == undefined) loud = input.soundLevel();
-            this.music.isABeat(ts, loud, 1.005);
+            // Stricter snr than dance/getMusicBeat: a peak must be ~5%
+            // above its neighbors, not 0.5% — kills noise-floor beats.
+            const fired = this.music.isABeat(ts, loud, 1.03);
             const p = this.music.period;
-            let active = false;
-            if (p > 0 && loud >= 70) {
-                const bpm = 60000 / p;
-                if (bpm >= 60 && bpm <= 200) {
-                    active = (ts - this.music.lastBeatTime) < (p * 2);
-                }
+            // Confidence: music needs MUSIC_VOTES consecutive beats landing
+            // on the period (0.5x/1x/2x multiples allowed). A single clap or
+            // random noise can't reach the threshold.
+            if (fired) {
+                const ivl = ts - this.lastMusicBeatTs;
+                this.lastMusicBeatTs = ts;
+                const onTempo = Math.abs(ivl - p) < p * 0.45 ||
+                    Math.abs(ivl - p * 0.5) < p * 0.23 ||
+                    Math.abs(ivl - p * 2) < p * 0.9;
+                // Decay on a missed interval instead of resetting — real
+                // tracks jitter constantly and shouldn't flicker the mode.
+                this.musicBeats = onTempo ? this.musicBeats + 1 : Math.max(0, this.musicBeats - 1);
+            }
+            if (p > 0 && ts - this.lastMusicBeatTs > p * 2.5) this.musicBeats = 0;
+            const bpm = p > 0 ? 60000 / p : 0;
+            // Hysteresis: enter at 3 on-tempo intervals, exit only when the
+            // counter empties — kills boundary flicker between sway and dance.
+            let active = this.musicActive;
+            if (p > 0 && loud >= 30 && bpm >= 60 && bpm <= 200 &&
+                this.musicBeats >= 3) {
+                active = true;
+            } else if (this.musicBeats <= 0) {
+                active = false;
             }
             this.musicActive = active;
             return active;
@@ -2491,7 +2512,7 @@ namespace robotPuPro {
             const confVotes = votes;
             if (Math.abs(votes) >= this.TRIM_VOTES) {
                 step = votes > 0 ? 1 : -1;
-                this.pcb.servoTrim[f] = Math.min(10, Math.max(-10,
+                this.pcb.servoTrim[f] = Math.min(12, Math.max(-12,
                     this.pcb.servoTrim[f] + step));
                 this.trimWritePending = true;
                 votes = 0;   // evidence consumed — next step re-earns it
@@ -2675,20 +2696,22 @@ namespace robotPuPro {
                 this.pcb.blink(this.alertLevel)
             }
 
-            // Track how long music has been playing continuously.
+            // Track how long music has been playing continuously. Tolerate
+            // brief detection dropouts: only reset after 3 s with no fired
+            // beat at all (lastMusicBeatTs updates per beat in detectMusic).
             let ts = control.millis()
             if (this.musicActive) {
                 if (this.musicSince < 0) {
                     this.musicSince = ts;
                 }
-            } else {
+            } else if (this.musicSince >= 0 && ts - this.lastMusicBeatTs > 3000) {
                 this.musicSince = -1;
             }
             let musicMs = this.musicSince < 0 ? 0 : ts - this.musicSince;
 
             if (this.musicActive) {
                 let sl = input.soundLevel();
-                if (musicMs < 5000) {
+                if (musicMs < 3000) {
                     // Sway the head gently with the music: the servo crosses center
                     // on each beat and one full left-right cycle spans two beats of
                     // the detected music period (BPM = 60000 / period).
