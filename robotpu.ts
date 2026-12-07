@@ -2067,7 +2067,7 @@ namespace robotPuPro {
             // Hysteresis: enter at 3 on-tempo intervals, exit only when the
             // counter empties — kills boundary flicker between sway and dance.
             let active = this.musicActive;
-            if (p > 0 && loud >= 30 && bpm >= 60 && bpm <= 200 &&
+            if (p > 0 && loud >= 56 && bpm >= 75 && bpm <= 200 &&
                 this.musicBeats >= 3) {
                 active = true;
             } else if (this.musicBeats <= 0) {
