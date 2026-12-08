@@ -1818,8 +1818,8 @@ namespace robotPuPro {
         private rollMinR: number = 0;
         private rollMaxR: number = 0;
         private rollNR: number = 0;
-        private trimCenterDb: number = 3.0;      // deg band around the target
-        private stanceOuterGain: number = 1.8125; // healthy outer roll boundary
+        private trimCenterDb: number = 4.0;      // deg band around the target
+        private stanceOuterGain: number = 1.75; // healthy outer roll boundary
                                                  // = walkTilt * gain (= ±29 deg)
                                                  // CogniCap on top narrows the reachable
                                                  // roll envelope — ±32 was unreachable.
