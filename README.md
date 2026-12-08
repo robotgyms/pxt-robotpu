@@ -170,6 +170,17 @@ Use these graphs to:
 - core, radio, neopixel (from MakeCode)
 - Billy voice package: [pxt-billy](https://github.com/adamish/pxt-billy)
 
+## The Robot PU ecosystem
+
+`pxt-robotpu` is the motion core of the **Robot PU series** — a family of MakeCode extensions that work together. Mix and match them in one project:
+
+| Extension | Role in the series |
+| --- | --- |
+| **pxt-robotpu** (this repo) | Motion core — walking, dancing, balance, sonar autopilot, gamepad receiver, servo trim. |
+| [pxt-robotpu-voice](https://github.com/robotgyms/pxt-robotpu-voice) | Voice — a hardened port of the 1982 SAM speech engine: non-blocking text-to-speech, voice presets, singing, and `music.play` playables (micro:bit V2). |
+| [pxt-robotpu-cap](https://github.com/robotgyms/pxt-robotpu-cap) | Senses and personality — the **CogniCap** AI cap driver (ESP32-S3 camera + mic): face/ball/goal detection, wake-word voice commands, head tracking, object following, and a Q-table that learns a personality (micro:bit V2). |
+| [pxt-robotpu-gamepad](https://github.com/robotgyms/pxt-robotpu-gamepad) | Remote control — firmware for a second micro:bit acting as the radio gamepad: joystick, buttons, and channel commands over the micro:bit radio protocol. |
+
 ## Development and release setup
 
 For contributor instructions, local build commands, and release steps, see [CONTRIBUTING.md](https://github.com/robotgyms/pxt-robotpu/blob/main/CONTRIBUTING.md).
