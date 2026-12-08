@@ -1797,8 +1797,8 @@ namespace robotPuPro {
             16: [17, 16, 17, 16, 17]      // Rocking motion
         };
 
-        private danceSpeed: number = 3.0;           // Dance speed multiplier
-        private danceSpeedTarget: number = 5;     // User-set dance speed limit
+        private danceSpeed: number = 2.0;           // Dance speed multiplier
+        private danceSpeedTarget: number = 3.5;     // User-set dance speed limit
         private ledLevelValue: number = 0;       // VU-meter style smoothed level for eye LEDs
         private lastLowBeat: number = 0;       // Timestamp of last low beat
         private lastHighBeat: number = 0;      // Timestamp of last high beat
@@ -2624,7 +2624,7 @@ namespace robotPuPro {
             const o = this.moveOffsets;
             o[0] = tiltOffset; o[1] = lf - tiltOffset; o[2] = tiltOffset;
             o[3] = -lf - tiltOffset; o[4] = -40 * di - tiltOffset;
-            o[5] = Math.min(25.0, -2.0 * this.bodyPitch2);
+            o[5] = Math.min(25.0, -1.0 * this.bodyPitch2);
             this.setControlOffsets(SYNC_BODY_JOINTS, o);
 
             // Call internal servo move
