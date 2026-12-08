@@ -71,7 +71,7 @@
   "robotPuPro.channel": "当前无线电频道 (0..255)。机器人PU和游戏手柄必须使用相同的通道进行通信。",
   "robotPuPro.connectToGamepad": "通过无线电将机器人 PU 连接到游戏手柄。启动时调用一次。\n注册无线电处理程序，将收到的命令转发给机器人：\n键/值对发送到 runKeyValueCommand，字符串发送到 runStringCommand。",
   "robotPuPro.dance": "使用麦克风检测节拍，随着音乐起舞。循环中反复调用。",
-  "robotPuPro.explore": "使用声纳传感器自主探索以避免障碍物。循环中反复调用。",
+  "robotPuPro.explore": "使用声纳传感器自主探索。将避开障碍物设为 false 可改为撞向障碍物（撞击模式）。循环中反复调用。",
   "robotPuPro.frontDistanceArray": "返回前方距离数组（以厘米为单位）。项目：左、左前、前、右前、右。首先调用声纳扫描来更新值。",
   "robotPuPro.greet": "机器人PU通过说出其名称和序列号来介绍自己。",
   "robotPuPro.incrementControlOffsets": "增量伺服控制偏置平稳。每个值都乘以增益并添加到当前偏移中。",
@@ -199,5 +199,9 @@
   "robotPuPro.setGaitShape": "运行时调整步态形状：walkTilt 为支撑倾斜幅度，jumpTilt 为抬脚幅度，legSize 为屈膝缩放。立即重建全部步态姿态；同时移动舵机自动校准的侧倾目标。",
   "robotPuPro.setGaitShape|param|walkTilt": "支撑倾斜幅度（度），例如：16",
   "robotPuPro.setGaitShape|param|jumpTilt": "抬脚幅度（度），例如：32",
-  "robotPuPro.setGaitShape|param|legSize": "屈膝缩放（度），例如：45"
+  "robotPuPro.setGaitShape|param|legSize": "屈膝缩放（度），例如：45",
+  "robotPuPro.setExploreParam": "根据声纳点云重新计算自动巡航的 exploreSpeed 和 exploreDirection。自定义巡航循环中在 sonar scan 之后调用。",
+  "robotPuPro.exploreSpeed": "由“更新探索参数”算出的自动巡航速度（负值 = 后退）。",
+  "robotPuPro.exploreDirection": "由“更新探索参数”算出的自动巡航转向偏置（-1 = 左，1 = 右）。",
+  "robotPuPro.explore|param|avoidObstacles": "true 绕过障碍物，false 撞向障碍物，例如：true"
 }

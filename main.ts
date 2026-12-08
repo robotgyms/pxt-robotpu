@@ -573,13 +573,47 @@ namespace robotPuPro {
         return getRobotAPI().walkByCompassPID(headingDeg, kp, ki, kd);
     }
 
-    /** Explore autonomously using the sonar sensor to avoid obstacles. Call repeatedly in a loop. */
-    //% blockId=robotpu_explore block="explore"
+    /** Explore autonomously using the sonar sensor. Set avoid obstacles to false to steer toward them (hit mode). Call repeatedly in a loop.
+     * @param avoidObstacles true to steer around obstacles, false to steer into them, eg: true
+     */
+    //% blockId=robotpu_explore block="explore, avoid obstacles %avoidObstacles"
     //% subcategory="Actions"
     //% group="Actions"
+    //% avoidObstacles.defl=true
     //% weight=84 blockGap=8
-    export function explore(): void {
-        getRobotAPI().explore();
+    export function explore(avoidObstacles: boolean): void {
+        getRobotAPI().explore(avoidObstacles);
+    }
+
+    /**
+     * Recompute the autopilot exploreSpeed and exploreDirection from the sonar
+     * point cloud. Call after sonar scan when building a custom autopilot loop
+     * (sonar scan → update explore parameters → walk(explore speed, explore direction)).
+     */
+    //% blockId=robotpu_set_explore_param block="update explore parameters"
+    //% subcategory="Actions"
+    //% group="Advanced"
+    //% weight=83 blockGap=8
+    export function setExploreParam(): void {
+        getRobotAPI().setExploreParam();
+    }
+
+    /** Autopilot speed computed by update explore parameters (negative = backing up). */
+    //% blockId=robotpu_explore_speed_var block="explore speed"
+    //% subcategory="Actions"
+    //% group="Advanced"
+    //% weight=83
+    export function exploreSpeed(): number {
+        return getRobotAPI().getExploreSpeed();
+    }
+
+    /** Autopilot steering bias computed by update explore parameters (-1 = left, 1 = right). */
+    //% blockId=robotpu_explore_direction_var block="explore direction"
+    //% subcategory="Actions"
+    //% group="Advanced"
+    //% weight=83
+    export function exploreDirection(): number {
+        return getRobotAPI().getExploreDirection();
     }
 
     /**

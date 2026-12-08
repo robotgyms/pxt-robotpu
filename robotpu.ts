@@ -1863,6 +1863,9 @@ namespace robotPuPro {
 
         /** Far threshold: Begin slowing down or planning turns if obstacle is within this (cm) */
         private exploreCautionDistance: number = 20;
+
+        /** Minimum forward speed in hit-obstacle mode: keeps pushing instead of backing off */
+        public explorePushSpeed: number = 2.0;
         
         /** Depression decay for escape mode: decays to 0 over ~2 s of clear readings (100 Hz tick) */
         private backupDisDecay: number = 1.0;
@@ -2813,8 +2816,9 @@ namespace robotPuPro {
         /**
          * Calculates exploration speed and direction based on sonar point-cloud.
          * Ported from set_explore_param() in Python.
+         * @param hitObstacles if true, keep pushing forward at close range instead of backing off
          */
-        private setExploreParam(): void {
+        public setExploreParam(hitObstacles: boolean = false): void {
             // 1. Check for obstacles in the "middle" view of the point cloud
             let obs_hcsr = Math.min(this.pr.exploreDistance[this.pr.exploreMid1], this.pr.exploreDistance[this.pr.exploreMid2]);
 
@@ -2843,8 +2847,8 @@ namespace robotPuPro {
             obs_hcsr = Math.min(this.pr.exploreDistance[0], Math.min(this.pr.exploreDistance[1], Math.min(this.pr.exploreDistance[2], this.pr.exploreDistance[3])));
             let dis = obs_hcsr - this.exploreDangerDistance;
 
-            // 4. Handle "Stuck" logic (if speed is negative)
-            if (this.exploreSpeed < 0) {
+            // 4. Handle "Stuck" logic (if speed is negative); skipped in hit mode
+            if (this.exploreSpeed < 0 && !hitObstacles) {
                 // Turn aggressively to escape the corner
                 nd = nd > 0 ? 1 : -1;
                 this.exploreDirection = (this.exploreDirection * 9 + nd) * 0.1; // Slow smoothing for escape
@@ -2867,6 +2871,7 @@ namespace robotPuPro {
             } else {
                 target_sp = Math.max(this.bwdSpeed, (dis - 5) * 0.6);
             }
+            if (hitObstacles) target_sp = Math.max(this.explorePushSpeed, target_sp);
             this.exploreSpeed += (target_sp - this.exploreSpeed) * this.exploreSpeedGain;
         }
 
@@ -2926,18 +2931,30 @@ namespace robotPuPro {
             this.pr.exploreDistance[distanceIndex] = (this.pr.exploreDistance[distanceIndex] + currentSonar) * 0.5;
         }
 
+        /** Autopilot speed computed by setExploreParam (negative = backing up). */
+        public getExploreSpeed(): number {
+            return this.exploreSpeed;
+        }
+
+        /** Autopilot steering bias computed by setExploreParam (-1 left to 1 right). */
+        public getExploreDirection(): number {
+            return this.exploreDirection;
+        }
+
         /**
          * Autonomous exploration with obstacle point-cloud mapping.
          * Updates the distance array and adjusts movement parameters.
+         * @param avoidObstacles. if true, avoid obstacles during exploration, if false, hit obstacles
+         * @returns number of ticks of walking
          */
-        public explore(): number {
+        public explore(avoidObstacles: boolean = true): number {
             this.sonarScan();
 
             // 4. Update the exploration speed (exploreSpeed) and direction (exploreDirection)
-            this.setExploreParam();
+            this.setExploreParam(!avoidObstacles);
 
             // 5. Execute the walk using exploration parameters
-            return this.walk(this.exploreSpeed, this.exploreDirection);
+            return this.walk(this.exploreSpeed, avoidObstacles ? this.exploreDirection: -this.exploreDirection);
         }
 
         /**

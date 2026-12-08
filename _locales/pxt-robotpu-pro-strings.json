@@ -19,7 +19,7 @@
   "robotPuPro.channel|block": "channel",
   "robotPuPro.connectToGamepad|block": "connect to gamepad",
   "robotPuPro.dance|block": "dance",
-  "robotPuPro.explore|block": "explore",
+  "robotPuPro.explore|block": "explore, avoid obstacles %avoidObstacles",
   "robotPuPro.frontDistanceArray|block": "front distances",
   "robotPuPro.greet|block": "greet",
   "robotPuPro.incrementControlOffsets|block": "increment control offsets for indexes %indexes by values %values with gain %gain",
@@ -101,5 +101,8 @@
   "robotPuPro.gamepadConnected|block": "gamepad connected",
   "robotPuPro.detectMusic|block": "detect music now",
   "robotPuPro.setTrimTrace|block": "set trim trace %enabled",
-  "robotPuPro.setGaitShape|block": "set gait shape tilt %walkTilt jump %jumpTilt leg %legSize"
+  "robotPuPro.setGaitShape|block": "set gait shape tilt %walkTilt jump %jumpTilt leg %legSize",
+  "robotPuPro.setExploreParam|block": "update explore parameters",
+  "robotPuPro.exploreSpeed|block": "explore speed",
+  "robotPuPro.exploreDirection|block": "explore direction"
 }

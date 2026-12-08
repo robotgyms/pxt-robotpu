@@ -71,7 +71,7 @@
   "robotPuPro.channel": "Current radio channel (0..255). Both Robot PU and the gamepad must use the same channel to communicate.",
   "robotPuPro.connectToGamepad": "Connect Robot PU to the gamepad over radio. Call once at startup.\nRegisters radio handlers that forward incoming commands to the robot:\nname/value pairs go to runKeyValueCommand and strings go to runStringCommand.",
   "robotPuPro.dance": "Dance to music using the microphone to detect the beat. Call repeatedly in a loop.",
-  "robotPuPro.explore": "Explore autonomously using the sonar sensor to avoid obstacles. Call repeatedly in a loop.",
+  "robotPuPro.explore": "Explore autonomously using the sonar sensor. Set avoid obstacles to false to steer toward them (hit mode). Call repeatedly in a loop.",
   "robotPuPro.frontDistanceArray": "Return the front distance array in centimeters. Items: left, front-left, front, front-right, right. Call sonar scan first to update the values.",
   "robotPuPro.greet": "Robot PU introduces itself by speaking its name and serial number.",
   "robotPuPro.incrementControlOffsets": "Increment servo control offsets smoothly. Each value is multiplied by gain and added to the current offset.",
@@ -197,5 +197,9 @@
   "robotPuPro.setGaitShape": "Retune the gait shape: walkTilt is the stance lean amplitude, jumpTilt the foot-lift amplitude, legSize the knee-bend scale. Rebuilds all gait poses immediately; also shifts the servo auto-trim roll target.",
   "robotPuPro.setGaitShape|param|walkTilt": "stance lean amplitude in deg, eg: 16",
   "robotPuPro.setGaitShape|param|jumpTilt": "foot-lift amplitude in deg, eg: 32",
-  "robotPuPro.setGaitShape|param|legSize": "knee-bend scale in deg, eg: 45"
+  "robotPuPro.setGaitShape|param|legSize": "knee-bend scale in deg, eg: 45",
+  "robotPuPro.setExploreParam": "Recompute the autopilot exploreSpeed and exploreDirection from the sonar point cloud. Call after sonar scan when building a custom autopilot loop.",
+  "robotPuPro.exploreSpeed": "Autopilot speed computed by update explore parameters (negative = backing up).",
+  "robotPuPro.exploreDirection": "Autopilot steering bias computed by update explore parameters (-1 = left, 1 = right).",
+  "robotPuPro.explore|param|avoidObstacles": "true to steer around obstacles, false to steer into them, eg: true"
 }

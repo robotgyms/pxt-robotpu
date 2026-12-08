@@ -160,7 +160,7 @@ function testReturnValues() {
     basic.showNumber(robotPuPro.walk(2, 0))   // shows gait status (0 = step done)
     basic.pause(200)
     robotPuPro.sideStep(1);      basic.showNumber(1); basic.pause(200)
-    robotPuPro.explore();         basic.showNumber(1); basic.pause(200)
+    robotPuPro.explore(true);         basic.showNumber(1); basic.pause(200)
     robotPuPro.stand();           basic.showNumber(1); basic.pause(200)
     robotPuPro.sit();             basic.showNumber(1); basic.pause(200)
     robotPuPro.rest();            basic.showNumber(1); basic.pause(200)
@@ -242,7 +242,7 @@ function testExplore() {
     basic.pause(2000)
     robotPuPro.stop()
     basic.pause(200)
-    for (let i = 0; i < 50; i++) { robotPuPro.explore() }   // return-value variant
+    for (let i = 0; i < 50; i++) { robotPuPro.explore(true) }   // return-value variant
     robotPuPro.stop()
 }
 

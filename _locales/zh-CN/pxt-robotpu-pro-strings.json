@@ -19,7 +19,7 @@
   "robotPuPro.channel|block": "频道",
   "robotPuPro.connectToGamepad|block": "连接游戏手柄",
   "robotPuPro.dance|block": "跳舞",
-  "robotPuPro.explore|block": "探索",
+  "robotPuPro.explore|block": "探索，避开障碍物 %avoidObstacles",
   "robotPuPro.frontDistanceArray|block": "前方距离",
   "robotPuPro.greet|block": "问候",
   "robotPuPro.incrementControlOffsets|block": "增量控制偏移 索引 %indexes 数值 %values 增益 %gain",
@@ -106,5 +106,8 @@
   "robotPuPro.gamepadConnected|block": "手柄已连接",
   "robotPuPro.detectMusic|block": "立即检测音乐",
   "robotPuPro.setTrimTrace|block": "设置微调遥测 %enabled",
-  "robotPuPro.setGaitShape|block": "设置步态形状 倾斜 %walkTilt 跳跃 %jumpTilt 腿 %legSize"
+  "robotPuPro.setGaitShape|block": "设置步态形状 倾斜 %walkTilt 跳跃 %jumpTilt 腿 %legSize",
+  "robotPuPro.setExploreParam|block": "更新探索参数",
+  "robotPuPro.exploreSpeed|block": "探索速度",
+  "robotPuPro.exploreDirection|block": "探索方向"
 }
