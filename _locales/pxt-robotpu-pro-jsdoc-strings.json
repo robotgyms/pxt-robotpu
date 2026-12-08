@@ -198,8 +198,9 @@
   "robotPuPro.setGaitShape|param|walkTilt": "stance lean amplitude in deg, eg: 16",
   "robotPuPro.setGaitShape|param|jumpTilt": "foot-lift amplitude in deg, eg: 32",
   "robotPuPro.setGaitShape|param|legSize": "knee-bend scale in deg, eg: 45",
-  "robotPuPro.setExploreParam": "Recompute the autopilot exploreSpeed and exploreDirection from the sonar point cloud. Call after sonar scan when building a custom autopilot loop.",
+  "robotPuPro.setExploreParam": "Recompute the autopilot exploreSpeed and exploreDirection from the sonar point cloud. Call after sonar scan when building a custom autopilot loop. Set avoid obstacles to false to keep pushing into obstacles instead of backing off.",
   "robotPuPro.exploreSpeed": "Autopilot speed computed by update explore parameters (negative = backing up).",
-  "robotPuPro.exploreDirection": "Autopilot steering bias computed by update explore parameters (-1 = left, 1 = right).",
-  "robotPuPro.explore|param|avoidObstacles": "true to steer around obstacles, false to steer into them, eg: true"
+  "robotPuPro.exploreDirection": "Autopilot steering bias computed by update explore parameters (-1 = left, 1 = right). Already signed for the chosen mode — feed directly to walk.",
+  "robotPuPro.explore|param|avoidObstacles": "true to steer around obstacles, false to steer into them, eg: true",
+  "robotPuPro.setExploreParam|param|avoidObstacles": "true to back off at close range, false to keep pushing, eg: true"
 }

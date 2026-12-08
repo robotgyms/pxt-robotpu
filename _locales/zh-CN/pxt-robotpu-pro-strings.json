@@ -107,7 +107,7 @@
   "robotPuPro.detectMusic|block": "立即检测音乐",
   "robotPuPro.setTrimTrace|block": "设置微调遥测 %enabled",
   "robotPuPro.setGaitShape|block": "设置步态形状 倾斜 %walkTilt 跳跃 %jumpTilt 腿 %legSize",
-  "robotPuPro.setExploreParam|block": "更新探索参数",
+  "robotPuPro.setExploreParam|block": "更新探索参数，避开障碍物 %avoidObstacles",
   "robotPuPro.exploreSpeed|block": "探索速度",
   "robotPuPro.exploreDirection|block": "探索方向"
 }

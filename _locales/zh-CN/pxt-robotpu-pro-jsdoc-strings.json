@@ -200,8 +200,9 @@
   "robotPuPro.setGaitShape|param|walkTilt": "支撑倾斜幅度（度），例如：16",
   "robotPuPro.setGaitShape|param|jumpTilt": "抬脚幅度（度），例如：32",
   "robotPuPro.setGaitShape|param|legSize": "屈膝缩放（度），例如：45",
-  "robotPuPro.setExploreParam": "根据声纳点云重新计算自动巡航的 exploreSpeed 和 exploreDirection。自定义巡航循环中在 sonar scan 之后调用。",
+  "robotPuPro.setExploreParam": "根据声纳点云重新计算自动巡航的 exploreSpeed 和 exploreDirection。自定义巡航循环中在 sonar scan 之后调用。将避开障碍物设为 false 可改为持续推挤障碍物而不是后退。",
   "robotPuPro.exploreSpeed": "由“更新探索参数”算出的自动巡航速度（负值 = 后退）。",
-  "robotPuPro.exploreDirection": "由“更新探索参数”算出的自动巡航转向偏置（-1 = 左，1 = 右）。",
-  "robotPuPro.explore|param|avoidObstacles": "true 绕过障碍物，false 撞向障碍物，例如：true"
+  "robotPuPro.exploreDirection": "由“更新探索参数”算出的自动巡航转向偏置（-1 = 左，1 = 右），已按所选模式带符号，可直接传给 walk。",
+  "robotPuPro.explore|param|avoidObstacles": "true 绕过障碍物，false 撞向障碍物，例如：true",
+  "robotPuPro.setExploreParam|param|avoidObstacles": "true 近距离后退，false 持续推挤，例如：true"
 }

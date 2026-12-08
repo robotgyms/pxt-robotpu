@@ -102,7 +102,7 @@
   "robotPuPro.detectMusic|block": "detect music now",
   "robotPuPro.setTrimTrace|block": "set trim trace %enabled",
   "robotPuPro.setGaitShape|block": "set gait shape tilt %walkTilt jump %jumpTilt leg %legSize",
-  "robotPuPro.setExploreParam|block": "update explore parameters",
+  "robotPuPro.setExploreParam|block": "update explore parameters, avoid obstacles %avoidObstacles",
   "robotPuPro.exploreSpeed|block": "explore speed",
   "robotPuPro.exploreDirection|block": "explore direction"
 }

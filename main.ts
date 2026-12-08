@@ -589,13 +589,16 @@ namespace robotPuPro {
      * Recompute the autopilot exploreSpeed and exploreDirection from the sonar
      * point cloud. Call after sonar scan when building a custom autopilot loop
      * (sonar scan → update explore parameters → walk(explore speed, explore direction)).
+     * Set avoid obstacles to false to keep pushing into obstacles instead of backing off.
+     * @param avoidObstacles true to back off at close range, false to keep pushing, eg: true
      */
-    //% blockId=robotpu_set_explore_param block="update explore parameters"
+    //% blockId=robotpu_set_explore_param block="update explore parameters, avoid obstacles %avoidObstacles"
     //% subcategory="Actions"
     //% group="Advanced"
+    //% avoidObstacles.defl=true
     //% weight=83 blockGap=8
-    export function setExploreParam(): void {
-        getRobotAPI().setExploreParam();
+    export function setExploreParam(avoidObstacles: boolean): void {
+        getRobotAPI().setExploreParam(avoidObstacles);
     }
 
     /** Autopilot speed computed by update explore parameters (negative = backing up). */
@@ -607,7 +610,7 @@ namespace robotPuPro {
         return getRobotAPI().getExploreSpeed();
     }
 
-    /** Autopilot steering bias computed by update explore parameters (-1 = left, 1 = right). */
+    /** Autopilot steering bias computed by update explore parameters (-1 = left, 1 = right). Already signed for the chosen mode — feed directly to walk. */
     //% blockId=robotpu_explore_direction_var block="explore direction"
     //% subcategory="Actions"
     //% group="Advanced"
