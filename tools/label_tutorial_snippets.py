@@ -45,8 +45,7 @@ decodeURIComponent eval globalThis
 def collect_globals():
     """Top-level declared names across deps (pxt_modules) + this package."""
     names = set()
-    srcs = list((ROOT / "pxt_modules").rglob("*.ts")) + \
-        [ROOT / "main.ts", ROOT / "robotpu.ts", ROOT / "pupro.ts", ROOT / "test.ts"]
+    srcs = list((ROOT / "pxt_modules").rglob("*.ts")) + list(ROOT.glob("*.ts"))
     decl = re.compile(
         r"^(?:export\s+)?(?:declare\s+)?"
         r"(?:const\s+enum|namespace|enum|class|interface|const|let|var|function|type)\s+([A-Za-z_$][\w$]*)")

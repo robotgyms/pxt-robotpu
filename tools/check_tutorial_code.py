@@ -36,7 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TEST_TS = ROOT / "test.ts"
 CHECK_LANGS = {"typescript", "javascript", "ts", "blocks"}
-SKIP_NS = ("billy.",)  # external packages not in this repo's dependencies
+SKIP_NS = ("billy.",)  # external packages not in this repo's dependencies (extend with --skip-ns)
 
 # declaration openers (name captured where applicable)
 DECL_RE = re.compile(
@@ -132,6 +132,8 @@ def main():
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--files", nargs="*", help="only these tutorial files")
+    ap.add_argument("--skip-ns", nargs="*", default=[],
+                    help="extra namespace prefixes (e.g. robotPuPro.) marking external-package snippets to skip")
     ap.add_argument("--dump", metavar="PATH", help="write the generated test.ts to PATH for debugging")
     ap.add_argument("--verbose", action="store_true")
     args = ap.parse_args()
@@ -147,7 +149,7 @@ def main():
     sidx = 0
     for f in md_files:
         for mdline, lang, code in extract_snippets(f):
-            if any(ns in code for ns in SKIP_NS):
+            if any(ns in code for ns in SKIP_NS + tuple(args.skip_ns)):
                 skipped_ext += 1
                 continue
             total += 1
