@@ -110,6 +110,8 @@ Before opening a PR, verify in MakeCode:
 
 If you changed tutorials:
 
+- Run `make extreview` — the MakeCode extension-approval checklist
+  (required files, package config, jsdoc coverage). 0 failures required.
 - Run `make tutcode` — it compiles every ` ```typescript ` (full program)
   snippet in `tutorials/*.md` and `README.md` in one `pxt build` and reports
   errors by file and line. `0 error(s)` required before opening a PR.

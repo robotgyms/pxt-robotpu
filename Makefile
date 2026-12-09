@@ -1,6 +1,8 @@
-.PHONY: target install build check test checkpkgcfg checkdocs doclinks release tag push-tag clean help
+.PHONY: target install build check test checkpkgcfg checkdocs doclinks tutlabel tutcode extreview release tag push-tag clean help
 
 PXT ?= pxt
+# extra args for pxt build, e.g. make test PXTARGS=--cloud (C++ packages)
+PXTARGS ?=
 
 target:
 	$(PXT) target microbit
@@ -9,11 +11,11 @@ install: target
 	$(PXT) install
 
 build: install
-	$(PXT) build
+	$(PXT) build $(PXTARGS)
 
 check: build
 
-test: checkpkgcfg build checkdocs doclinks tutcode
+test: checkpkgcfg build checkdocs doclinks tutcode extreview
 
 checkpkgcfg:
 	$(PXT) checkpkgcfg
@@ -40,7 +42,12 @@ tutlabel:
 # Compile-check every full-program snippet in tutorials/ + README.md in
 # a single pxt build (fragments and -ignore fences are skipped).
 tutcode:
-	python3 tools/check_tutorial_code.py
+	python3 tools/check_tutorial_code.py $(PXTARGS)
+
+# MakeCode extension-approval checklist (required files, package config,
+# jsdoc coverage). Warns don't fail; missing files/config do.
+extreview:
+	python3 tools/check_extension.py
 
 release: build
 	@test -n "$(VERSION)" || (echo "Usage: make release VERSION=v*.*.**" && exit 1)

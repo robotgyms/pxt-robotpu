@@ -134,6 +134,8 @@ def main():
     ap.add_argument("--files", nargs="*", help="only these tutorial files")
     ap.add_argument("--skip-ns", nargs="*", default=[],
                     help="extra namespace prefixes (e.g. robotPuPro.) marking external-package snippets to skip")
+    ap.add_argument("--cloud", action="store_true",
+                    help="pass --cloud to pxt build (for packages with C++ sources)")
     ap.add_argument("--dump", metavar="PATH", help="write the generated test.ts to PATH for debugging")
     ap.add_argument("--verbose", action="store_true")
     args = ap.parse_args()
@@ -175,7 +177,8 @@ def main():
     output = ""
     try:
         TEST_TS.write_text(generated, encoding="utf-8")
-        proc = subprocess.run(["pxt", "build"], cwd=ROOT, capture_output=True, text=True)
+        cmd = ["pxt", "build"] + (["--cloud"] if args.cloud else [])
+        proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
         output = proc.stdout + proc.stderr
     finally:
         TEST_TS.write_text(original, encoding="utf-8")
