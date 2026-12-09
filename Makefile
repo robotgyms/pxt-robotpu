@@ -49,7 +49,7 @@ tutcode:
 extreview:
 	python3 tools/check_extension.py
 
-release: build
+release: test
 	@test -n "$(VERSION)" || (echo "Usage: make release VERSION=v*.*.**" && exit 1)
 	python3 -c 'import json; p="pxt.json"; v="$(VERSION)"; v=v[1:] if v.startswith("v") else v; data=json.load(open(p)); data["version"]=v; open(p,"w").write(json.dumps(data, indent=4) + "\n")'
 	git add pxt.json robotpu.ts main.ts test.ts Makefile tutorials/
@@ -76,7 +76,7 @@ help:
 	@echo "  make test   - validate pxt.json, compile extension + test.ts, check docs, markdown links, and tutorial code snippets"
 	@echo "  make tutlabel - relabel tutorial code fences (full program vs -fragment)"
 	@echo "  make tutcode - compile-check all full-program tutorial snippets"
-	@echo "  make release VERSION=v1.0.39 - update pxt.json, commit, push, tag, and push tag"
+	@echo "  make release VERSION=v1.0.39 - run full test suite, then update pxt.json, commit, push, tag"
 	@echo "  make tag VERSION=v1.0.39 - create a local release tag"
 	@echo "  make push-tag VERSION=v1.0.39 - create and push a release tag"
 	@echo "  make clean  - remove local PXT build output"
