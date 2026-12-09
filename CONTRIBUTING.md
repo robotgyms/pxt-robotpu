@@ -2,7 +2,7 @@
 
 Thanks for your interest in contributing to **pxt-robotpu**.
 
-This extension supports a commercially available micro:bit accessory or sensor, and/or is intended for use in education and is in alignment with the Foundation's mission statement https://microbit.org/about/#mission-statement
+This extension supports a commercially available micro:bit accessory or sensor, and/or is intended for use in education and is in alignment with the Foundation's mission statement <https://microbit.org/about/#mission-statement>
 
 Contributions typically fall into these areas (micro:bit (V2) only):
 
@@ -29,7 +29,7 @@ Contributions typically fall into these areas (micro:bit (V2) only):
 
 MakeCode supports importing extensions by URL.
 
-- Open https://makecode.microbit.org
+- Open <https://makecode.microbit.org>
 - Extensions → Import URL
 - Paste the URL of your fork (or a branch)
 
