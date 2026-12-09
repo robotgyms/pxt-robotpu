@@ -56,7 +56,7 @@ const EVT_TIMEOUT = 4
 
 Responsible for receiving and parsing `heading` + `speed` messages.
 
-```typescript
+```typescript-fragment
 class RadioFollower {
     heading: number = 0
     speed: number = 0
@@ -80,7 +80,7 @@ class RadioFollower {
 
 Computes a steering command (forward + turn) based on leader `heading`.
 
-```typescript
+```typescript-fragment
 class NavigationController {
 
     computeTurn(targetHeading: number): number {
@@ -107,7 +107,7 @@ class NavigationController {
 
 Monitors sonar and raises events for obstacles.
 
-```typescript
+```typescript-fragment
 class ObstacleAvoidance {
     EMERGENCY = 10
     AVOID = 20
@@ -141,7 +141,7 @@ class ObstacleAvoidance {
 
 Reacts to events and drives the robot.
 
-```typescript
+```typescript-fragment
 class SmartFollower {
     radio: RadioFollower
     nav: NavigationController
@@ -189,7 +189,7 @@ class SmartFollower {
 
 ## Putting It All Together
 
-```typescript
+```typescript-fragment
 // NOTE: the first robotPuPro.* call resets the radio group to the robot's
 // own channel, so a plain radio.setGroup(42) here would be overridden.
 // Use robotPuPro.setChannel(42) to set the group through the extension.

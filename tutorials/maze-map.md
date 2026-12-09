@@ -118,7 +118,7 @@ Drawn out, that maze looks like:
 
 ### Map helpers
 
-```typescript
+```typescript-fragment
 const COLS = 6
 const ROWS = 6
 const CELL_MM = 220
@@ -186,7 +186,7 @@ function loadMap() {
 
 For an **unknown** maze, use `loadBordersOnly()` instead of `loadMap()` — it sets just the outer walls and lets the explorer in section 5 discover the rest:
 
-```typescript
+```typescript-fragment
 function loadBordersOnly() {
     wallBits = []
     seen = []
@@ -217,7 +217,7 @@ function loadBordersOnly() {
 4. On entering a cell (or when a wall blocks the current direction), pick a new direction: **unvisited open neighbor first**, else **backtrack along a trail stack** — the DFS path of cells walked so far. (Just picking "any open neighbor" to backtrack can ping-pong between two cells forever; the stack guarantees the robot unwinds the path it actually took.)
 5. Drive with `walkByCompass(HEADING[dir])` — the built-in avoidance keeps PU centered while the compass holds the grid heading.
 
-```typescript
+```typescript-fragment
 const WALL_CM = 16        // front bins closer than this = wall at the boundary
 const ADVANCE_MM = 170    // projected travel that means "entered next cell"
 
@@ -276,7 +276,7 @@ function seenCount(): number {
 
 Main loop:
 
-```typescript
+```typescript-fragment
 loadBordersOnly()  // blind run; swap in loadMap() to skip re-discovering a known maze
 robotPuPro.resetOdom()
 const startPose = robotPuPro.locationArray()
@@ -319,7 +319,7 @@ basic.forever(function () {
 
 Notes:
 
-* We drive with `walkByCompass()` rather than the built-in `robotPuPro.explore()` on purpose: `explore()` wanders toward whichever direction looks most open, but it cannot be *aimed* — a mapper needs to choose directions deliberately (prefer unvisited cells, backtrack on dead ends). `walkByCompass()` still runs the same sonar-scan-and-avoid machinery underneath, so you keep the safety behavior while the map decides where to go.
+* We drive with `walkByCompass()` rather than the built-in `robotPuPro.explore(true)` on purpose: `explore()` wanders toward whichever direction looks most open, but it cannot be *aimed* — a mapper needs to choose directions deliberately (prefer unvisited cells, backtrack on dead ends). `walkByCompass()` still runs the same sonar-scan-and-avoid machinery underneath, so you keep the safety behavior while the map decides where to go.
 * The side and rear walls of a cell are learned only when PU faces them later — that is the price of a forward-only 5-bin scan, and DFS naturally turns the robot toward unexplored directions.
 * `walkByCompass` already calls `sonarScan()` internally, so the point cloud stays fresh even on loop iterations where PU just drives.
 * Verify the odom axis convention once: reset, walk north, and print `locationArray()`. If `y` decreases instead of increasing, flip the signs in `OY`.
@@ -330,7 +330,7 @@ Notes:
 
 With the wall bitmask known, replace search with **flood fill**: BFS from the goal labels every cell with its distance-to-goal. The robot then always steps to the neighbor with the smallest label — the shortest path with zero wrong turns.
 
-```typescript
+```typescript-fragment
 const GOAL_X = 5
 const GOAL_Y = 0
 
@@ -418,7 +418,7 @@ You can go further and **correct** odometry with the map: if `frontDistanceArray
 ## Robot PU APIs used
 
 * `robotPuPro.sonarScan()` / `robotPuPro.frontDistanceArray()` — 5-bin forward scan
-* `robotPuPro.explore()` — built-in wandering (alternative to custom DFS)
+* `robotPuPro.explore(true)` — built-in wandering (alternative to custom DFS)
 * `robotPuPro.walkByCompass(heading)` / `walkByCompassPID(...)` — heading-locked walking with obstacle avoidance
 * `robotPuPro.resetOdom()` / `robotPuPro.locationArray()` / `robotPuPro.stepCount()` — odometry pose
 * `robotPuPro.walk(speed, turn)` / `robotPuPro.stop()` — low-level motion

@@ -46,7 +46,7 @@ Robot PU uses an **HC-SR04 Ultrasonic Sensor** located on his chest plate.
 
 Copy this code into the **JavaScript** tab of the [MakeCode Editor](https://makecode.microbit.org/).
 
-```typescript
+```typescript-fragment
 /**
  * SECTION 1: SENSOR DRIVER
  * This class handles the high-speed timing of PU's chest sonar.

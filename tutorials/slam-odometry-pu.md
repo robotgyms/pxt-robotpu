@@ -43,7 +43,7 @@ The `x` and `y` values are in millimeters. The `theta` value is in degrees.
 
 In `robotpu.ts`, each `RobotPu` owns one odometry object:
 
-```typescript
+```typescript-fragment
 this.odom = new Odometry(25.0)
 ```
 
@@ -63,7 +63,7 @@ this.odom = new Odometry(25.0)
 
 Robot PU is a biped robot with two leg yaw axes about `50 mm` apart. The odometry model uses half of that distance:
 
-```typescript
+```typescript-fragment
 this.odom = new Odometry(25.0)
 ```
 
@@ -83,7 +83,7 @@ T_world_robot =
 
 The first two columns store the robot heading. The last column stores robot position. To read the pose:
 
-```typescript
+```typescript-fragment
 let xMm = T[0][2]
 let yMm = T[1][2]
 let thetaDeg = Math.atan2(T[1][0], T[0][0]) * 180 / Math.PI
@@ -109,13 +109,13 @@ T_next = T_current * T_step
 
 For a left-support step:
 
-```typescript
+```typescript-fragment
 this.update(rotateAboutPivot(deg2rad(yawAngleDeg), [-this.axisHalfDistanceMm, 0.0]))
 ```
 
 For a right-support step:
 
-```typescript
+```typescript-fragment
 this.update(rotateAboutPivot(deg2rad(yawAngleDeg), [this.axisHalfDistanceMm, 0.0]))
 ```
 

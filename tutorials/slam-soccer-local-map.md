@@ -56,7 +56,7 @@ The camera detection packet gives metric positions in millimeters:
 
 The code converts these values to meters:
 
-```typescript
+```typescript-fragment
 ball_cam2D = [x_mm / 1000, y_mm / 1000]
 goal_cam2D = [x_mm / 1000, y_mm / 1000]
 ```
@@ -70,7 +70,7 @@ For the grid:
 
 The key conversion is:
 
-```typescript
+```typescript-fragment
 const j = Math.floor((x_m + GRID_HALF_M) / GRID_RES_M)
 const i = Math.floor((y_m) / GRID_RES_M)
 ```
@@ -123,7 +123,7 @@ The function `camToNow(...)` fixes this by:
 
 The logic is:
 
-```typescript
+```typescript-fragment
 const det_xy_O = rot(pose_det_O[2], cam2D_at_det[0], cam2D_at_det[1])
 const obj_O = [pose_det_O[0] + det_xy_O[0], pose_det_O[1] + det_xy_O[1]]
 const rel_O = [obj_O[0] - pose_now_O[0], obj_O[1] - pose_now_O[1]]
@@ -153,7 +153,7 @@ The central occupancy-map functions are:
 
 During each loop, the code builds the map like this:
 
-```typescript
+```typescript-fragment
 const grid = newGrid()
 if (ball_valid) {
     const idxB = gridIndex(ball_now[0], ball_now[1])
@@ -167,7 +167,7 @@ if (goal_valid) {
 
 When both ball and goal are visible, the map also marks a kick point:
 
-```typescript
+```typescript-fragment
 const kickPt = computeKickPoint(ball_now, goal_now)
 const idxK = gridIndex(kickPt[0], kickPt[1])
 setCell(grid, idxK[0], idxK[1], 4)
@@ -201,7 +201,7 @@ This is the key idea of the tutorial: **turn continuous camera detections into d
 
 ## Complete MakeCode program
 
-```typescript
+```typescript-fragment
 
 /**
  * RobotPU soccer: local 2D map + planning in the camera frame.

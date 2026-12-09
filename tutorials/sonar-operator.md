@@ -42,7 +42,7 @@ The code below uses `robotPuPro.talk()` (no extra extension needed). The comment
 
 Copy this complete script into your **JavaScript** tab:
 
-```typescript
+```typescript-fragment
 /** * HCSR04 Driver Class for Robot PU's Chest Sonar
  */
 class HCSR04 {
@@ -138,7 +138,7 @@ Adding a **Visual Radar** to Robot PU allows you to see the distance on the 5x5 
 
 Replace your current `basic.forever` loop with this updated version. It includes the logic to display the distance on PU's face.
 
-```typescript
+```typescript-fragment
 basic.forever(function () {
     // Round the distance for stable readings
     let distance = Math.round(sonarDevice.distance_cm());

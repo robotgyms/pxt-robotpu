@@ -27,7 +27,7 @@ From the `pxt-robotpu` extension:
 * `robotPuPro.morseText(text, unitMs?)` — translate plain text to morse and play it
 * `robotPuPro.isDone(action)` → returns whether a counted action has finished
 * `robotPuPro.sonarDistanceCm()` → distance to obstacles
-* `robotPuPro.walk(...)`, `robotPuPro.explore()`, `robotPuPro.dance()`, etc.
+* `robotPuPro.walk(...)`, `robotPuPro.explore(true)`, `robotPuPro.dance()`, etc.
 
 Optional (requires **pxt-billy** extension):
 

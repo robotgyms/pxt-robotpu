@@ -72,7 +72,7 @@ basic.forever(function () {
 
 The boot voice is one juicy command — `music.createSoundExpression` — with **8 knobs** to turn:
 
-```typescript
+```typescript-fragment
 music.createSoundExpression(waveShape, startFrequency, endFrequency, startVolume, endVolume, duration, effect, interpolation)
 ```
 

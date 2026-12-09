@@ -51,7 +51,7 @@ You must teach MakeCode how to speak before the code will work:
 
 Copy and paste this code into your **JavaScript** tab. It includes the advanced word generator and the Button B mood switcher.
 
-```typescript
+```typescript-fragment
 /**
  * SECTION 1: ADVANCED CONTENT GENERATOR
  */
@@ -144,7 +144,7 @@ Inside the `Content` class, we create several lists of "parts of speech." Think 
 
 The robot has a secret helper function called `choice`. Whenever PU needs a word, he closes his eyes and picks one random item from a bin.
 
-```typescript
+```typescript-ignore
 private choice(arr: string[]): string {
     return arr[Math.floor(Math.random() * arr.length)];
 }
@@ -206,7 +206,7 @@ The "Billy" extension uses an 8-bit style synthesis. Generally, higher pitches s
 
 In the JavaScript/Python editor, your configuration block would look like this (using the "Middle Age" example):
 
-```typescript
+```typescript-fragment
 // Middle Age Voice Example: speed=95, pitch=80, mouth=128, throat=140
 billy.configureVoice(95, 80, 128, 140)
 billy.say("Hello, how are you today?")
@@ -214,7 +214,7 @@ billy.say("Hello, how are you today?")
 
 Note: `billy.configureVoice` takes four arguments — (`speed`, `pitch`, `mouth`, `throat`), each 0–255. While pitch and speed are the most impactful, you can slightly increase the throat value (the 4th parameter) to `140+` for older voices to make them sound "grittier."
 
-```typescript
+```typescript-fragment
 // forward gamepad commands to Robot PU
 robotPuPro.connectToGamepad()
 // press the logo button on Robot PU's head to enter/exit servo trim mode

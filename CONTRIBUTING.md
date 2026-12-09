@@ -45,6 +45,8 @@ MakeCode supports importing extensions by URL.
   - JavaScript / TypeScript tutorials and learning path
 - `assets/`
   - Images used in READMEs
+- `tools/`
+  - Tutorial code-check scripts (`make tutcode`, `make tutlabel`)
 
 ---
 
@@ -58,6 +60,17 @@ MakeCode supports importing extensions by URL.
   - prerequisites
   - step-by-step runnable MakeCode TypeScript
   - tuning/troubleshooting sections
+- Label each code fence so the tutorial code check knows what to compile:
+  - ` ```typescript ` — a **complete program** that compiles standalone
+    (everything it references is declared in the snippet or is extension/MakeCode API)
+  - ` ```typescript-fragment ` — a **partial snippet** that references names
+    declared elsewhere (methods, continuations of earlier snippets)
+  - ` ```typescript-ignore ` — pseudocode or non-compilable illustration
+- Run `make tutlabel` to auto-label fences in new/edited tutorials, then
+  review the diff — the classifier errs toward `fragment` when unsure.
+- All enums and constants live inside the `robotPuPro` namespace:
+  write `robotPuPro.Action.Explore`, `robotPuPro.ServoJoint.HeadYaw`, etc.
+  Bare `Action.Explore` does not compile.
 
 ### Blocks / API changes
 
@@ -97,7 +110,9 @@ Before opening a PR, verify in MakeCode:
 
 If you changed tutorials:
 
-- Copy/paste each provided code snippet into MakeCode and confirm it compiles.
+- Run `make tutcode` — it compiles every ` ```typescript ` (full program)
+  snippet in `tutorials/*.md` and `README.md` in one `pxt build` and reports
+  errors by file and line. `0 error(s)` required before opening a PR.
 
 ---
 

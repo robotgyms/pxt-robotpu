@@ -52,10 +52,10 @@ robotPuPro.start(robotPuPro.Action.API, 0)
 ```
 
 - `API` mode makes the state machine do nothing — your code owns the servos.
-- `steps = 0` means "stay in API mode until I say otherwise". `start(Action.API, N)` stays manual for `N` ticks (~10 ms each) and then returns to `Rest` automatically.
+- `steps = 0` means "stay in API mode until I say otherwise". `start(robotPuPro.Action.API, N)` stays manual for `N` ticks (~10 ms each) and then returns to `Rest` automatically.
 - Any other `start(...)` call — or `robotPuPro.stop()` — exits API mode and hands control back to the state machine.
 
-> Tip: the low-level servo APIs also switch to API mode implicitly when called, but they don't reset the internal action bookkeeping. If a counted action was running (e.g. `start(Action.Walk, 100)`), always enter API mode explicitly with `start(Action.API, 0)` first.
+> Tip: the low-level servo APIs also switch to API mode implicitly when called, but they don't reset the internal action bookkeeping. If a counted action was running (e.g. `start(robotPuPro.Action.Walk, 100)`), always enter API mode explicitly with `start(robotPuPro.Action.API, 0)` first.
 
 ---
 

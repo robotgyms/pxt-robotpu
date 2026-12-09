@@ -62,7 +62,7 @@ const JOINTS: robotPuPro.ServoJoint[] = [
 
 ### 0.2) Clamp + pose application helpers
 
-```typescript
+```typescript-fragment
 function clampInt(x: number, lo: number, hi: number): number {
     if (x < lo) return lo
     if (x > hi) return hi
@@ -80,7 +80,7 @@ function applyPose(angles: number[]): void {
 
 Now you can write readable, consistent code like:
 
-```typescript
+```typescript-fragment
 const POSE_STAND = [90, 90, 90, 90, 90, 80]
 const POSE_DUCK  = [10, 150, 170, 30, 40, 125]
 
@@ -93,7 +93,7 @@ applyPose(POSE_DUCK)
 
 This helper interpolates between poses in small steps.
 
-```typescript
+```typescript-fragment
 function lerp(a: number, b: number, t: number): number {
     return a + (b - a) * t
 }
@@ -124,7 +124,7 @@ An **easy-in / easy-out** profile makes the robot:
 
 You can do this by transforming `t` with an easing function, then using that eased value for interpolation.
 
-```typescript
+```typescript-fragment
 function clamp01(t: number): number {
     if (t < 0) return 0
     if (t > 1) return 1
@@ -154,7 +154,7 @@ function transitionPoseEase(fromPose: number[], toPose: number[], steps: number,
 
 Cosine-based alternatives (also easy-in/easy-out):
 
-```typescript
+```typescript-fragment
 // Cosine interpolation curve: te = (1 - cos(pi * t)) / 2
 function easeInOutCosine(t: number): number {
     t = clamp01(t)
@@ -170,19 +170,19 @@ function coserp(a: number, b: number, t: number): number {
 
 If you want cosine easing instead of smoothstep, just replace:
 
-```typescript
+```typescript-fragment
 const te = easeInOutSmoothStep(t)
 ```
 
 with:
 
-```typescript
+```typescript-fragment
 const te = easeInOutCosine(t)
 ```
 
 Example (try comparing linear vs eased):
 
-```typescript
+```typescript-fragment
 transitionPose(POSE_STAND, POSE_DUCK, 18, 20)
 basic.pause(600)
 transitionPoseEase(POSE_DUCK, POSE_STAND, 18, 20)
@@ -195,7 +195,7 @@ Notes:
 
 Example:
 
-```typescript
+```typescript-fragment
 transitionPose(POSE_STAND, POSE_DUCK, 12, 30)
 basic.pause(500)
 transitionPose(POSE_DUCK, POSE_STAND, 12, 30)
@@ -205,7 +205,7 @@ transitionPose(POSE_DUCK, POSE_STAND, 12, 30)
 
 Your top-level program becomes much cleaner when actions are named.
 
-```typescript
+```typescript-fragment
 function doBow(): void {
     const neutral = POSE_STAND
     const bowPose = [90, 90, 90, 90, 90, 140]
@@ -363,7 +363,7 @@ Robot PU hides the low-level `pins.i2c...` calls inside the extension, but it he
 
 Example: simple I2C register read
 
-```typescript
+```typescript-fragment
 // Example pattern: read a 1-byte register from an I2C device
 const addr = 0x10
 const reg = 0x03
@@ -375,7 +375,7 @@ basic.showNumber(value)
 
 Example: scan-like check ("does a device respond?")
 
-```typescript
+```typescript-fragment
 const addr = 0x10
 
 // Many devices will ACK a write of a single byte.
@@ -408,7 +408,7 @@ Each I2C device has an **address** (usually shown as 7-bit hex like `0x10`, `0x6
 
 Robot PU’s controller address is represented in the extension by the internal `PCB` class field (extension internals — shown for understanding, not user-facing API):
 
-```javascript
+```javascript-fragment
 // Inside the internal PCB class (namespace robotPuPro)
 this.i2cAddress = 16 // decimal == 0x10 hex
 
@@ -426,7 +426,7 @@ In MakeCode, you typically talk to an I2C device using buffers:
 
 ### Example: write a command packet
 
-```javascript
+```javascript-fragment
 let addr = 0x10
 let buf = pins.createBuffer(4)
 
@@ -461,7 +461,7 @@ Key ideas:
 
 Conceptually:
 
-```javascript
+```javascript-fragment
 // Simplified idea (matches the pattern in PCB)
 let reg = servoIndex + 3
 let packet = pins.createBuffer(4)
@@ -665,7 +665,7 @@ This sends the final angles directly. It’s immediate, but can look “snappy�
 
 > ⚠️ **Extension internals — for understanding, not runnable in MakeCode.** `PCB`/`Parameters` are internal classes inside `namespace robotPuPro`, so `new PCB()` does not compile in a user project. The snippets below show what the extension does internally. The user-facing equivalent is `robotPuPro.servo(joint, angle)` per joint (see `Stand()`/`Yoga()` in 7.6).
 
-```javascript
+```javascript-fragment
 // Inside the extension: RobotPu owns one PCB instance as this.pcb
 let pcb = new PCB()
 
@@ -687,7 +687,7 @@ for (let i = 0; i < 6; i++) pcb.servo(i, duck[i])
 2. Call it repeatedly inside a loop.
 3. Use `pcb.isServoIdle(servoList)` to know when you’ve arrived.
 
-```javascript
+```javascript-fragment
 // Extension internals — for understanding, not runnable in MakeCode.
 // The public-API equivalent is robotPuPro.servoStep / servoStepStatus.
 let pr = new Parameters()
@@ -720,7 +720,7 @@ basic.forever(function () {
 
 This version uses the pose indices directly (`0` for stand, `1` for duck), and relies on `PCB.move(...)` to drive all servos together (with stepping + completion detection internally).
 
-```javascript
+```javascript-fragment
 // Extension internals — for understanding, not runnable in MakeCode.
 let pr = new Parameters()
 let pcb = new PCB()

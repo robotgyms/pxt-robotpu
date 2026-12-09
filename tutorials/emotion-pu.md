@@ -79,7 +79,7 @@ Examples:
 We’ll map emotions to actions such as:
 
 * `robotPuPro.rest()` / `robotPuPro.stand()`
-* `robotPuPro.explore()` (slow wandering)
+* `robotPuPro.explore(true)` (slow wandering)
 * `robotPuPro.dance()` (high-energy)
 * Head gestures using `robotPuPro.servo(robotPuPro.ServoJoint.HeadYaw, angle)` / `HeadPitch`
 * Optional voice: `robotPuPro.talk("...")` — plays a melodic tune; for real speech add **pxt-billy** and use `billy.say("...")` instead

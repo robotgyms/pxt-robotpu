@@ -40,7 +40,7 @@ This tutorial uses two important I2C addresses.
 
 The multiplexer is used because Robot PU can have multiple I2C devices connected. Before reading the ESP32 camera, the program opens the Smart Hat I2C channels by writing `0x0F` to the multiplexer.
 
-```typescript
+```typescript-fragment
 robotPuPro.i2cWriteNumber(MUX_ADDR, 0x0F, NumberFormat.Int8LE, false)
 ```
 
@@ -54,13 +54,13 @@ MakeCode provides simple APIs for I2C communication. Robot PU exposes them as se
 
 ### Write one number to an I2C device
 
-```typescript
+```typescript-fragment
 robotPuPro.i2cWriteNumber(address, value, format, repeated)
 ```
 
 In this tutorial:
 
-```typescript
+```typescript-fragment
 robotPuPro.i2cWriteNumber(MUX_ADDR, 0x0F, NumberFormat.Int8LE, false)
 ```
 
@@ -71,13 +71,13 @@ robotPuPro.i2cWriteNumber(MUX_ADDR, 0x0F, NumberFormat.Int8LE, false)
 
 ### Read a buffer from an I2C device
 
-```typescript
+```typescript-fragment
 robotPuPro.i2cReadBuffer(address, size, repeated)
 ```
 
 In this tutorial:
 
-```typescript
+```typescript-fragment
 let packet = robotPuPro.i2cReadBuffer(ESP32_ADDR, SIZE, false)
 ```
 
@@ -193,7 +193,7 @@ Using constants makes the program easier to read and easier to change later.
 
 The event type constants make the packet type easier to understand.
 
-```typescript
+```typescript-fragment
 const FACE = 0x01
 const SOCCER_BALL = 0x04
 const SOCCER_GOAL = 0x05
@@ -210,7 +210,7 @@ const STALE = 1 << 1
 
 The `printPacket(...)` function checks the packet length, reads important bytes, and prints detection results.
 
-```typescript
+```typescript-fragment
 if (p.length != SIZE) {
     serial.writeLine("bad length: " + p.length)
     return
@@ -221,7 +221,7 @@ This check is important. If the packet is the wrong size, the program should not
 
 For face, soccer ball, and soccer goal packets, the code parses detection data:
 
-```typescript
+```typescript-fragment
 let count = p[4]
 let score = p[5]
 let x_mm = i16(p, 6)
@@ -235,7 +235,7 @@ let pitch = i8(p[17])
 
 Then it prints the result to the serial console.
 
-```typescript
+```typescript-fragment
 serial.writeLine(`objects=${count} score=${score} x_mm=${x_mm} y_mm=${y_mm} z_mm=${z_mm}`)
 serial.writeLine(`box=${w}x${h} yaw=${yaw} pitch=${pitch}`)
 ```
@@ -244,7 +244,7 @@ serial.writeLine(`box=${w}x${h} yaw=${yaw} pitch=${pitch}`)
 
 The `basic.forever(...)` loop reads one packet every `20 ms`.
 
-```typescript
+```typescript-fragment
 basic.forever(function () {
     let packet = robotPuPro.i2cReadBuffer(ESP32_ADDR, SIZE, false)
 
@@ -285,7 +285,7 @@ This is called polling. The micro:bit repeatedly asks the ESP32 camera, “What 
 
 ## Complete MakeCode
 
-```typescript
+```typescript-fragment
 // Address
 const MUX_ADDR = 112  // 0x70
 const ESP32_ADDR = 66 // 0x42

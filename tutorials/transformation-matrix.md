@@ -4,7 +4,7 @@ You are trying to convert the IMU angles measured in the **head sensor frame** i
 
 Current code is approximately:
 
-```ts
+```ts-fragment
 this.bodyRoll = bd_p * Math.sin(servo_yaw) + this.rl * Math.cos(servo_yaw);
 this.bodyPitch = bd_p * Math.cos(servo_yaw) - this.rl * Math.sin(servo_yaw);
 ```
@@ -25,7 +25,7 @@ bodyRoll  = headPitch * sin(yaw) + headRoll * cos(yaw)
 
 That matches `balanceParam()` in `robotpu.ts` (~lines 2215–2222) if:
 
-```ts
+```ts-fragment
 headPitch = bd_p
 headRoll = this.rl
 ```
@@ -84,7 +84,7 @@ The correct direction depends on whether `R` maps **body to head** or **head to 
 
 Instead of rotating the angles directly, reconstruct the gravity vector from measured head roll/pitch:
 
-```ts
+```ts-fragment
 let hp = this.pth * Math.PI / 180;
 let hr = this.rl * Math.PI / 180;
 
@@ -97,7 +97,7 @@ Then rotate by head yaw and pitch.
 
 For head-to-body with yaw then pitch:
 
-```ts
+```ts-fragment
 let cy = Math.cos(servo_yaw);
 let sy = Math.sin(servo_yaw);
 let cp = Math.cos(servo_pitch);
@@ -111,14 +111,14 @@ let bz = -sp * gx + cp * gz;
 
 Then recover body roll and pitch:
 
-```ts
+```ts-fragment
 let bodyRoll = Math.asin(bx) * 180 / Math.PI;
 let bodyPitch = Math.atan2(by, bz) * 180 / Math.PI;
 ```
 
 Depending on your sign convention, you may need:
 
-```ts
+```ts-fragment
 bodyPitch = -Math.atan2(by, bz) * 180 / Math.PI;
 ```
 
@@ -135,7 +135,7 @@ bodyPitch ≈ headPitch * cos(yaw) - headRoll * sin(yaw) - servoPitch
 
 So a better approximation than current code might be:
 
-```ts
+```ts-fragment
 this.bodyRoll =
     bd_p * Math.sin(servo_yaw) +
     this.rl * Math.cos(servo_yaw);
@@ -148,7 +148,7 @@ this.bodyPitch =
 
 But note: your `bd_p` already partially compensates pitch using:
 
-```ts
+```ts-fragment
 let bd_p = this.pth + (this.pr.stateTargets[0][5] - this.pcb.servoTarget[5]);
 ```
 
@@ -160,27 +160,27 @@ That means pitch compensation is already happening in degrees before the yaw rot
 
 For your current codebase, the existing equation is a valid **2D yaw compensation**:
 
-```ts
+```ts-fragment
 bodyRoll  = headPitch * sin(yaw) + headRoll * cos(yaw)
 bodyPitch = headPitch * cos(yaw) - headRoll * sin(yaw)
 ```
 
 If you want full transform-matrix correctness, use the gravity-vector method:
 
-```ts
+```ts-fragment
 g_body = Rz(yaw) * Ry(pitch) * g_head
 ```
 
 then recover:
 
-```ts
+```ts-fragment
 bodyRoll = asin(g_body.x)
 bodyPitch = atan2(g_body.y, g_body.z)
 ```
 
 The important thing is to decide whether your `servo_yaw` / `servo_pitch` matrix maps **head to body** or **body to head**. If the signs look reversed on the robot, use the inverse matrix:
 
-```ts
+```ts-fragment
 g_body = Ry(-pitch) * Rz(-yaw) * g_head
 ```
 
@@ -191,7 +191,7 @@ g_body = Ry(-pitch) * Rz(-yaw) * g_head
 
 This code:
 
-```ts
+```ts-fragment
 let bd_p = this.pth + (this.pr.stateTargets[0][5] - this.pcb.servoTarget[5]);
 let servo_yaw = (this.pcb.servoTarget[4] - this.pr.stateTargets[0][4]) * (Math.PI / 180);
 
@@ -205,7 +205,7 @@ is a valid **yaw-rotation transform** from head-frame pitch/roll into body-frame
 
 You are treating:
 
-```ts
+```ts-fragment
 bd_p
 ```
 
@@ -232,7 +232,7 @@ Your code matches that.
 
 Since you already include pitch compensation here:
 
-```ts
+```ts-fragment
 let bd_p = this.pth + (this.pr.stateTargets[0][5] - this.pcb.servoTarget[5]);
 ```
 

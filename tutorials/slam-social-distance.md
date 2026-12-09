@@ -44,7 +44,7 @@ The target distance is `1000` mm. A `150` mm tolerance creates a comfortable sto
 
 ## Complete program
 
-```typescript
+```typescript-fragment
 const MUX_ADDR = 112
 const COGNICAP_ADDR = 66
 const PACKET_SIZE = 18

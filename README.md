@@ -208,6 +208,8 @@ This extension auto-initializes the robot on the first call to any `robotPuPro.*
 
 Because of this, there is **no separate `init` block** in the current API.
 
+> **Namespace note:** all enums and constants live inside the `robotPuPro` namespace, so TypeScript code must qualify them — `robotPuPro.Action.Explore`, `robotPuPro.ServoJoint.HeadYaw`, `robotPuPro.WalkMode.Skate`. Bare `Action.Explore` does not compile.
+
 The MakeCode blocks are defined in `main.ts` under the `robotPuPro` namespace and are organized into groups:
 
 - **Setup**
@@ -729,7 +731,7 @@ For a step-by-step calibration guide, see [tutorials/servo-trim-calibration.md](
   - `song`: Note sequence string. Notes are written as letter names (A-G) with optional octave number, separated by spaces. Use `-` for a rest.
   - `bpm`: Tempo in beats per minute (40–240).
 
-#### `composeSong(style: SongStyle = SongStyle.Disco): string`
+#### `composeSong(style: SongStyle = robotPuPro.SongStyle.Disco): string`
 
 - **Block**: `compose song %style`
 - **What it does**: Composes a new song string in the chosen style. Pass the result to `sing()`.
@@ -983,7 +985,7 @@ input.onGesture(Gesture.ScreenDown, function () {
 // press button A+B to do autopilot
 input.onButtonPressed(Button.AB, function () {
     for (let index = 0; index < 4000; index++) {
-        robotPuPro.explore()
+        robotPuPro.explore(true)
     }
 })
 // Register the event listener for incoming string messages

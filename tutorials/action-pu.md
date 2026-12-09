@@ -321,7 +321,7 @@ Q[s][a] = Q[s][a] + learningRate * (reward + discount * max(Q[nextState]) - Q[s]
 
 ### Putting it all together
 
-```typescript
+```typescript-fragment
 basic.forever(function () {
     let state = getState()
     let actionIndex = chooseAction(state)

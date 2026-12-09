@@ -222,7 +222,7 @@ Important:
 
 Example (extension dev):
 
-```typescript
+```typescript-fragment
 let now = 0
 let micLoudness = 0
 let musicDetector = new MusicLib()
@@ -373,7 +373,7 @@ A ring buffer stores only the most recent N samples:
 
 Below is a minimal ring buffer for beat periods, and a moving-average to stabilize BPM.
 
-```typescript
+```typescript-fragment
 const RB_SIZE = 8
 let rb: number[] = [0, 0, 0, 0, 0, 0, 0, 0]
 let rbIndex = 0
@@ -436,7 +436,7 @@ Once you have an estimated beat period:
 
 Example (show BPM on button A):
 
-```typescript
+```typescript-fragment
 input.onButtonPressed(Button.A, function () {
     const bpm = Math.round(60000 / periodMs)
     basic.showNumber(bpm)
@@ -453,7 +453,7 @@ The key trick is a **beat clock**:
 
 Example: “pop” on each beat, otherwise keep dancing.
 
-```typescript
+```typescript-fragment
 let beatCount = 0
 
 function onBeatMotion(): void {

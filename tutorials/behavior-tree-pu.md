@@ -28,7 +28,7 @@ This tutorial implements a tiny behavior tree runner:
 
 ## Minimal behavior tree framework
 
-```typescript
+```typescript-fragment
 enum BTStatus { Fail = 0, Running = 1, Success = 2 }
 
 type BTNode = () => BTStatus
@@ -86,7 +86,7 @@ function act(fn: () => void, ms: number): BTNode {
 - If obstacle close: back up
 - Else: walk
 
-```typescript
+```typescript-fragment
 const DANGER_CM = 12
 
 const obstacleClose = cond(function () {

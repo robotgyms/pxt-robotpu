@@ -80,7 +80,7 @@ We can approximate a beat with a **threshold + cooldown** using `input.soundLeve
 - When loudness spikes above a threshold, count it as a beat.
 - Every `BEATS_PER_MOVE` beats, choose a new gait.
 
-```typescript
+```typescript-fragment
 const BEATS_PER_MOVE = 8
 
 let threshold = 140

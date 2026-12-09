@@ -315,7 +315,7 @@ Classes allow you to group data and behaviors together. This is how we build "dr
 
 ### Example: A Simple Robot Component
 
-```javascript
+```javascript-fragment
 class LedEye {
     pin: DigitalPin;
 
@@ -362,7 +362,7 @@ MakeCode generally uses the **7-bit I2C address** (for example `0x68`). Some dat
 
 Many sensors work like this: write the register number you want, then read data back.
 
-```javascript
+```javascript-fragment
 // Example: read 1 byte from register 0x00 on a device at address 0x68
 let addr = 0x68
 let reg = 0x00
@@ -380,7 +380,7 @@ basic.showNumber(value)
 
 #### Read / write multiple bytes with buffers
 
-```javascript
+```javascript-fragment
 let addr = 0x3C // common OLED address (example)
 
 // Write a few bytes

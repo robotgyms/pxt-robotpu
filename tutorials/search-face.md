@@ -78,7 +78,7 @@ The simple face tracker mainly uses `count`, `yaw`, and `pitch`. The code still 
  
 ## Full program (Search then Trace)
  
-```typescript
+```typescript-fragment
 // Address
 // 0x70
 let MUX_ADDR = 112

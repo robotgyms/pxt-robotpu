@@ -193,7 +193,7 @@ Because Loop 1 runs so frequently, the servos smoothly track any change Loop 2 m
 
 ### E. Sync vs async servo groups in `moveServos`
 
-```typescript
+```typescript-fragment
 robotPuPro.moveServos(currentGait, currentSpeed, [0, 1, 2, 3], 1, [4, 5, 6, 7, 8, 9], 1)
 ```
 

@@ -88,13 +88,13 @@ Cell values:
 
 The flat index is:
 
-```typescript
+```typescript-fragment
 index = y * W + x
 ```
 
 So cell `(4, 6)` is stored at:
 
-```typescript
+```typescript-fragment
 grid[6 * W + 4]
 ```
 
@@ -194,7 +194,7 @@ function sendCell(x: number, y: number, v: number) {
 
 Example usage:
 
-```typescript
+```typescript-fragment
 sendCell(4, 6, 2)
 ```
 

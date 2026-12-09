@@ -211,6 +211,7 @@ Teachers can cherry-pick from the pool using these age/grade bands. The level is
 - **Maze solving**: [maze-pu.md](https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/maze-pu.md)
 - **Maze mapping + known-map racing**: [maze-map.md](https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/maze-map.md)
 - **Autopilot navigation**: [autopilot-pu.md](https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/autopilot-pu.md)
+- **Follow-the-leader conga line**: [follow-you.md](https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/follow-you.md)
 - **2D mapping concepts**: [2d-map.md](https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/2d-map.md)
 - **Emotion state to expression**: [emotion-pu.md](https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/emotion-pu.md)
 - **RoboVoice melodic speech**: [robotvoice.md](https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/robotvoice.md)
@@ -330,6 +331,7 @@ Difficulty legend: ⭐ = Beginner (8-10), ⭐⭐ = Intermediate (11-13), ⭐⭐�
 - **Maze solving** ⭐⭐: [maze-pu.md](https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/maze-pu.md)
 - **Maze mapping + known-map racing** ⭐⭐⭐: [maze-map.md](https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/maze-map.md)
 - **Autopilot navigation** ⭐⭐: [autopilot-pu.md](https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/autopilot-pu.md)
+- **Follow-the-leader conga line** ⭐⭐: [follow-you.md](https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/follow-you.md)
 - **Leader-following decision engine** ⭐⭐⭐: [decision-engine-pu.md](https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/decision-engine-pu.md)
 - **2D mapping concepts** ⭐⭐: [2d-map.md](https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/2d-map.md)
 - **Occupancy grid** ⭐⭐⭐: [occupancy-grid-pu.md](https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/occupancy-grid-pu.md)
@@ -396,6 +398,7 @@ Every `.md` file in this folder is listed below with a GitHub URL.
 - **event-loop-pu.md**: <https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/event-loop-pu.md>
 - **event-pu.md**: <https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/event-pu.md>
 - **fault-recovery-pu.md**: <https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/fault-recovery-pu.md>
+- **follow-you.md**: <https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/follow-you.md>
 - **formation-control-pu.md**: <https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/formation-control-pu.md>
 - **gamepad.md**: <https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/gamepad.md>
 - **heading-fusion-pu.md**: <https://github.com/robotgyms/pxt-robotpu/blob/main/tutorials/heading-fusion-pu.md>

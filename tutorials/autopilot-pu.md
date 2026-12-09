@@ -1,11 +1,11 @@
 # 🧭 Lesson: Autopilot Navigation with Sonar (Explore)
 
-Robot PU can navigate using an ultrasonic **sonar distance sensor**. The extension provides an `explore()` action that implements a simple sonar-based “autopilot”.
+Robot PU can navigate using an ultrasonic **sonar distance sensor**. The extension provides an `explore(avoidObstacles)` action that implements a simple sonar-based “autopilot”.
 
 This lesson explains:
 
 - what sonar data Robot PU uses
-- how `robotPuPro.explore()` works internally
+- how `robotPuPro.explore(true)` works internally
 - how to use it safely in your own programs
 
 ---
@@ -23,20 +23,21 @@ In this extension:
 
 ---
 
-## 2. The simplest autopilot: call `explore()` repeatedly
+## 2. The simplest autopilot: call `explore(true)` repeatedly
 
-`robotPuPro.explore()` is an **action** (it advances when called repeatedly). The simplest “autopilot” loop is:
+`robotPuPro.explore(avoidObstacles)` is an **action** (it advances when called repeatedly). The simplest “autopilot” loop is:
 
 ```typescript
 basic.forever(function () {
-    robotPuPro.explore()
+    robotPuPro.explore(true)
 })
 ```
 
 Notes:
 
-- `explore()` reads sonar, updates its internal navigation state, then calls `walk(speed, turn)`.
+- `explore(true)` reads sonar, updates its internal navigation state, then calls `walk(speed, turn)`.
 - `turn` is a bias in the range `-1.0 .. 1.0`.
+- Pass `false` to flip the behavior: the robot steers **toward** obstacles and keeps pushing at close range instead of backing off — useful for pushing a ball around.
 
 ---
 
@@ -73,10 +74,11 @@ It returns a turn value in `[-1, 1]`.
 
 ### C. Convert obstacle distance into speed
 
-`setExploreParam()` looks at the minimum distance and computes a target speed:
+`setExploreParam(avoidObstacles)` looks at the minimum distance and computes a target speed:
 
 - if there is room, it approaches a forward speed
 - if too close, it slows down or backs up
+- with `avoidObstacles = false` it never backs off — speed stays at least `explorePushSpeed` so the robot keeps pushing
 
 It also smooths both speed and direction with low-pass filters so motion is less jittery.
 
@@ -84,11 +86,27 @@ It also smooths both speed and direction with low-pass filters so motion is less
 
 Finally:
 
-- `explore()` calls `walk(exploreSpeed, exploreDirection)`
+- `explore(...)` calls `walk(exploreSpeed, exploreDirection)`
 
-So you can think of `explore()` as:
+So you can think of `explore(...)` as:
 
 - sonar perception → steering decision → walking output
+
+---
+
+## 3.5. Building your own autopilot loop
+
+`explore(...)` is just the three steps above wired together — and each step is also a block, so you can build a custom loop:
+
+```typescript
+basic.forever(function () {
+    robotPuPro.sonarScan()                        // update the point cloud
+    robotPuPro.setExploreParam(true)              // compute speed + direction
+    robotPuPro.walk(robotPuPro.exploreSpeed(), robotPuPro.exploreDirection())
+})
+```
+
+This is exactly what `explore(true)` does internally. The value of doing it by hand: you can modify the parameters before walking — for example, add your own heading correction to `exploreDirection()`, clamp `exploreSpeed()`, or drive something other than `walk` (like `skate`).
 
 ---
 
@@ -103,7 +121,7 @@ input.onButtonPressed(Button.A, function () {
 
 basic.forever(function () {
     if (enabled) {
-        robotPuPro.explore()
+        robotPuPro.explore(true)
     } else {
         robotPuPro.stand()
     }
@@ -126,7 +144,7 @@ basic.forever(function () {
             robotPuPro.stand()
         }
     } else {
-        robotPuPro.explore()
+        robotPuPro.explore(true)
     }
 })
 ```
@@ -136,7 +154,7 @@ basic.forever(function () {
 ## 6. Summary
 
 - `robotPuPro.sonarDistanceCm()` gives distance in cm.
-- `robotPuPro.explore()` implements a sonar-based autopilot:
+- `robotPuPro.explore(true)` implements a sonar-based autopilot:
   - builds a 4-bin distance “point cloud”
   - computes steering using a weighted center-of-mass
   - computes speed from obstacle distance

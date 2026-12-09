@@ -221,7 +221,7 @@ If you want to follow the **left wall** instead, flip the priority order:
 
 You can implement it by changing the decision section (same style as the implementation above — `walk` turn is negative = left, positive = right):
 
-```typescript
+```typescript-fragment
 // Left-hand rule priority
 if (dFront > 0 && dFront < TOO_CLOSE_CM) {
     robotPuPro.walk(1.6, 0.9)   // emergency escape: turn right (positive = right)

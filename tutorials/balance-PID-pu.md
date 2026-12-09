@@ -48,7 +48,7 @@ The important practical details:
 
 ## PID helper (roll + pitch)
 
-```typescript
+```typescript-fragment
 class Pid {
     kp: number
     ki: number
@@ -100,7 +100,7 @@ This example:
 - runs a PID loop that generates roll/pitch compensation
 - applies compensation as arm offsets via `setControlOffsets`
 
-```typescript
+```typescript-fragment
 let lastMs = control.millis()
 
 // Start conservative. Tune one axis at a time.
@@ -144,7 +144,7 @@ basic.forever(function () {
 
 Dancing can be unstable on uneven ground. This example runs PID assist, but stops to recover when tilt is large.
 
-```typescript
+```typescript-fragment
 let lastMs = control.millis()
 
 let rollPid = new Pid(0.8, 0.0, 0.12, 20, 0.6)

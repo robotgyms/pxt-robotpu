@@ -61,7 +61,7 @@
  Send one small action update:
  
  - `robotPuPro.walk(speed, turn)`
- - `robotPuPro.explore()`
+ - `robotPuPro.explore(true)`
  - `robotPuPro.stand()`
  
  Then loop back.
@@ -167,7 +167,7 @@
      if (mode == Mode.Stand) {
          robotPuPro.stand()
      } else if (mode == Mode.Explore) {
-         robotPuPro.explore()
+         robotPuPro.explore(true)
      } else {
          robotPuPro.walk(2, 0)
      }

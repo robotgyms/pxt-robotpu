@@ -6,7 +6,7 @@
  You can use skate mode three ways:
  
  - drive with the **gamepad** (`set walking mode to Skate`)
- - run it as a **counted action** (`start (Action.Skate)`)
+ - run it as a **counted action** (`start(robotPuPro.Action.Skate)`)
  - call **`skate(speed, turn)`** directly in a loop
  
  ---
@@ -80,7 +80,7 @@ robotPuPro.setWalkMode(robotPuPro.WalkMode.Walk)
  robotPuPro.start(robotPuPro.Action.Skate, 20)
  ```
  
- `Action.Skate` is a counted action just like `Action.Walk`:
+ `robotPuPro.Action.Skate` is a counted action just like `robotPuPro.Action.Walk`:
  
  - `steps = 0` (or less) skates forever until you call `robotPuPro.stop()`.
  - `stepsDone`, `stepsRemaining`, `isDone`, and `stop()` all work with it.

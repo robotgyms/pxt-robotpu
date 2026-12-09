@@ -102,7 +102,7 @@ let greeted = false
 
 ### 4.2) Behavior loop
 
-```typescript
+```typescript-fragment
 const TURN_GAIN = 0.7
 const MAX_TURN = 0.9
 const DEAD_BAND = 0.15
@@ -116,7 +116,7 @@ function clamp(x: number, lo: number, hi: number): number {
 function updateInteraction(): void {
     if (!humanSeen) {
         greeted = false
-        robotPuPro.explore()
+        robotPuPro.explore(true)
         return
     }
 
@@ -191,7 +191,7 @@ Ideas that work well on Robot PU:
 - **Turn-to-face**: always turn toward the detected human (small turn gain)
 - **Approach-with-personal-space**: move forward until `humanSize` crosses a “comfortable” limit
 - **Recognize-and-greet**: if the model provides IDs, greet differently per ID
-- **Attention idle**: if no person is seen for N seconds, switch to `robotPuPro.explore()`
+- **Attention idle**: if no person is seen for N seconds, switch to `robotPuPro.explore(true)`
 
 ---
 

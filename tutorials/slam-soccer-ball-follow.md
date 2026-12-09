@@ -98,7 +98,7 @@ If the packet contains a soccer ball and `count > 0`, `trackBall` does three thi
 
 The forward speed is computed from the ball distance:
 
-```typescript
+```typescript-fragment
 walkSpeed = Math.max(-6, Math.min(6, (y_mm - 150) * 0.2))
 ```
 
@@ -106,7 +106,7 @@ Here, `y_mm` is the forward distance to the ball. The `-150` offset makes the sp
 
 The turn command is smoothed:
 
-```typescript
+```typescript-fragment
 walkTurn = (walkTurn + Math.max(-1, Math.min(1, yaw * -0.2))) * 0.5
 ```
 
@@ -207,7 +207,7 @@ After the robot can follow the ball reliably, extend this tutorial by using socc
 
 ## Validated MakeCode
 
-```typescript
+```typescript-fragment
 
 /**
  * RobotPU soccer: follow ball

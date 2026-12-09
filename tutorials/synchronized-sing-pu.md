@@ -1407,7 +1407,7 @@ input.onLogoEvent(TouchButtonEvent.Pressed, function () {
 
 Paste this near the bottom of the quartet program (where radio handlers are registered).
 
-```typescript
+```typescript-fragment
 radio.setGroup(166)
 
 radio.onReceivedString(function (msg: string) {
@@ -1450,7 +1450,7 @@ input.onLogoEvent(TouchButtonEvent.Pressed, function () {
 
 Minimal robot example:
 
-```typescript
+```typescript-fragment
 radio.setGroup(166)
 let startAt = -1
 
@@ -1658,7 +1658,7 @@ input.onLogoEvent(TouchButtonEvent.Pressed, function () {
 
 Add this receiver logic to the quartet program (near the bottom where radio handlers are registered). It will start the correct track **in sync**.
 
-```typescript
+```typescript-fragment
 let startAt = -1
 let bpm = 120
 

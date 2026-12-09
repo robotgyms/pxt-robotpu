@@ -463,7 +463,7 @@ serial.writeLine("step,reward,efficiency,stability,w_t,l_t,s_t,h_t,speedGain100"
 robotPuPro.talk("Learning to skate")
 ```
 
-```typescript
+```typescript-ignore
 // good gaits for starting training
 // [90 - w_t, 90 - l_s + 20, 90 - j_t - 20, 90 - 30,    90 + l_s - 20, 90, 90 - l_s, 90 - l_s, 90, 90], // 27: skate
 // candidate 1

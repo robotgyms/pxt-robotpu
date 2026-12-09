@@ -226,7 +226,7 @@ function sonarMedian5Cm(): number {
 
 If PU consistently veers, use a small constant `TURN` bias.
 
-```typescript
+```typescript-fragment
 // Example values (try small changes like +/- 0.05)
 const TURN = -0.08
 
@@ -236,7 +236,7 @@ robotPuPro.walk(speed, TURN)
 
 If PU veers more at higher speed, you can scale turn bias with speed:
 
-```typescript
+```typescript-fragment
 const TURN_BIAS = -0.06
 let turn = TURN_BIAS
 if (speed > 1.5) turn = TURN_BIAS * 1.3
@@ -247,7 +247,7 @@ robotPuPro.walk(speed, turn)
 
 This profile stays faster until closer to the wall, then brakes more aggressively.
 
-```typescript
+```typescript-fragment
 // Replace your constants with a more aggressive profile
 const FAR_CM = 100
 const CAUTION_CM = 40
@@ -337,7 +337,7 @@ What each part is doing:
 
 To allow PU to **back up** when it gets too close, tweak the mapping so very small distances produce a **negative speed**:
 
-```typescript
+```typescript-fragment
 robotPuPro.walk(Math.map(distance, 7, 20, -1, 4), 0)
 ```
 

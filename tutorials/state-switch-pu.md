@@ -32,7 +32,7 @@ Without states, a robot program becomes one giant tangle of `if` statements. Wit
 
 In the Robot PU MakeCode extension, `robotpu.ts` defines the `Action` enum, and `main.ts` defines the `start` / `stop` blocks you use in MakeCode:
 
-```typescript
+```typescript-fragment
 // robotpu.ts
 export enum Action {
     //% block="rest"

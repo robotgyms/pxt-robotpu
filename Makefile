@@ -13,7 +13,7 @@ build: install
 
 check: build
 
-test: checkpkgcfg build checkdocs doclinks
+test: checkpkgcfg build checkdocs doclinks tutcode
 
 checkpkgcfg:
 	$(PXT) checkpkgcfg
@@ -31,6 +31,16 @@ doclinks:
 	done; \
 	[ $$fail -eq 0 ] && echo "All markdown links OK"; \
 	exit $$fail
+
+# Label tutorial code fences: ```typescript (full program) vs
+# ```typescript-fragment (references names it doesn't declare).
+tutlabel:
+	python3 tools/label_tutorial_snippets.py
+
+# Compile-check every full-program snippet in tutorials/ + README.md in
+# a single pxt build (fragments and -ignore fences are skipped).
+tutcode:
+	python3 tools/check_tutorial_code.py
 
 release: build
 	@test -n "$(VERSION)" || (echo "Usage: make release VERSION=v*.*.**" && exit 1)
@@ -56,7 +66,9 @@ help:
 	@echo "  make install - install MakeCode package dependencies"
 	@echo "  make build  - init target, install dependencies, and compile the MakeCode extension"
 	@echo "  make check  - alias for build"
-	@echo "  make test   - validate pxt.json, compile extension + test.ts, check docs and markdown links"
+	@echo "  make test   - validate pxt.json, compile extension + test.ts, check docs, markdown links, and tutorial code snippets"
+	@echo "  make tutlabel - relabel tutorial code fences (full program vs -fragment)"
+	@echo "  make tutcode - compile-check all full-program tutorial snippets"
 	@echo "  make release VERSION=v1.0.39 - update pxt.json, commit, push, tag, and push tag"
 	@echo "  make tag VERSION=v1.0.39 - create a local release tag"
 	@echo "  make push-tag VERSION=v1.0.39 - create and push a release tag"

@@ -61,7 +61,7 @@ Download this program to the micro:bit inside **Robot PU's head**.
 
 Create a **separate** MakeCode project, add the gamepad extension (**Extensions → paste `robotgyms/pxt-robotpu-gamepad` → select it**), then copy the following code into the MakeCode editor:
 
-```typescript
+```typescript-fragment
 // Set YOUR radio channel (0-255, must match PU's channel from Step 1. Factory default is 166)
 robotPuGamepad.setChannel(166)
 robotPuGamepad.start()
