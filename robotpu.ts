@@ -58,13 +58,13 @@ namespace robotPuPro {
                 [5, 1, 5, 1, 1, 5, 1, 1, 1, 1],             // 5
                 [0.55, 1, 0.55, 1, 1, 1, 1, 1, 1, 1],       // 6
                 [2, 1, 1, 1, 1, 1, 1, 1, 1, 1],             // 7
-                [5, 1, 5, 1, 1, 3, 1, 1, 1, 1],             // 8
+                [5, 1, 5, 1, 1, 1.5, 1, 1, 1, 1],             // 8
                 [1, 1, 2, 1, 1, 1, 1, 1, 1, 1],             // 9
                 [3, 2, 3, 2, 1, 1, 1, 1, 1, 1],              // 10
-                [3, 2, 8, 8, 3, 1, 2, 2, 2, 2],         // 11
-                [8, 8, 3, 2, 3, 1, 2, 2, 2, 2],         // 12
-                [2, 1.5, 4, 2, 3, 1, 2, 2, 1, 1],         // 13
-                [4, 2, 2, 1.5, 3, 1, 2, 2, 1, 1]         // 14
+                [3, 2, 8, 8, 2, 1, 2, 2, 2, 2],         // 11
+                [8, 8, 3, 2, 2, 1, 2, 2, 2, 2],         // 12
+                [2, 1.5, 4, 2, 2, 1, 2, 2, 1, 1],         // 13
+                [4, 2, 2, 1.5, 2, 1, 2, 2, 1, 1]         // 14
             ];
         }
 
@@ -895,7 +895,7 @@ namespace robotPuPro {
         public move(p: Parameters, states: number[],
             syncList: number[], sp: number,
             asyncList: number[], asyncSp: number): number {
-            if (sp == 0) return 0;
+            if (sp == 0) return -1;
             this.pos = this.pos % states.length;
             this.currentState = states[this.pos];
             let targets = p.stateTargets[this.currentState];
@@ -1803,7 +1803,7 @@ namespace robotPuPro {
         private lastLowBeat: number = 0;       // Timestamp of last low beat
         private lastHighBeat: number = 0;      // Timestamp of last high beat
         private danceYawWiggle: number = 12;     // Left/right wiggle angle (degrees)
-        private dancePitchWiggle: number = 15;     // Up/down wiggle angle (degrees)
+        private dancePitchWiggle: number = 10;     // Up/down wiggle angle (degrees)
 
         // Balance & Tilt Offsets
         private leftTiltOffset: number = 0;         // Left tilt offset
@@ -2471,7 +2471,6 @@ namespace robotPuPro {
                     this.stepFootTrim(2, this.rollMinR, this.rollMinR, this.rollMaxR, this.rollNR, -this.pr.walkTilt * this.stanceOuterGain);
                     this.rollNR = 0;
                 }
-                this.odom.pedometer += 1;
                 // Persist trims at a step boundary — only when net drift
                 // since the last save reaches WRITE_MIN_DRIFT, and with
                 // spacing to protect flash wear.
@@ -2487,8 +2486,14 @@ namespace robotPuPro {
                     trmLog("wr," + this.lastWriteTick + "," +
                         this.pcb.servoTrim[0] + "," + this.pcb.servoTrim[2]);
                 }
+
+                if (this.pcb.lastPos != this.pcb.pos && this.pcb.pos % 2 === 0) {
+                    this.odom.pedometer += 1;
+                } else {
+                    ret = 1;
+                }
             }
-            return ret;
+            return ret
         }
 
         // Outer-boundary trim check, called once per completed step.
@@ -2627,7 +2632,7 @@ namespace robotPuPro {
             o[5] = Math.min(25.0, -1.0 * this.bodyPitch2);
             this.setControlOffsets(SYNC_BODY_JOINTS, o);
 
-            // Call internal servo move
+            // Call internal servo move. Every even position is a complete step (both foot on ground)
             return this.pcb.move(this.pr, sts, sync_list, sp, async_list, sp);
         }
 
@@ -3165,7 +3170,7 @@ namespace robotPuPro {
                 // stop after the requested number of steps.  Works for any gst,
                 // including negative special states such as Duck (-5).
                 if (this.actionRunning && this.targetSteps > 0 && this.gst == this.currentAction) {
-                    if (status == 0) {
+                    if (status <= 0) {
                         this.stepsDone += 1;
                         if (this.stepsDone >= this.targetSteps) {
                             this.completeAction();
